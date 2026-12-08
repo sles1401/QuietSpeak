@@ -61,6 +61,24 @@ const TONE_DESC: Record<1 | 2 | 3 | 4, string> = {
   4: '4th tone (ˋ): short & falling',
 };
 
+const PINYIN_FOUR_TONES = [
+  { tone: 1, pinyin: 'mā', hanzi: '妈', meaning: 'mom', cue: 'Flat & high' },
+  { tone: 2, pinyin: 'má', hanzi: '麻', meaning: 'hemp', cue: 'Rising ("Hah?")' },
+  { tone: 3, pinyin: 'mǎ', hanzi: '马', meaning: 'horse', cue: 'Low dip' },
+  { tone: 4, pinyin: 'mà', hanzi: '骂', meaning: 'scold', cue: 'Sharp drop' },
+] as const;
+
+const PINYIN_SOUND_TRAPS = [
+  { letter: 'q', cue: 'like "ch" + breath (not "k")', examplePinyin: 'qù', hanzi: '去', meaning: 'go' },
+  { letter: 'x', cue: 'soft "s/sh" with smile', examplePinyin: 'xiè', hanzi: '谢', meaning: 'thank' },
+  { letter: 'c', cue: '"ts" + puff of air', examplePinyin: 'cài', hanzi: '菜', meaning: 'dish' },
+  { letter: 'z', cue: 'light "dz/ds"', examplePinyin: 'zài', hanzi: '在', meaning: 'at/in' },
+  { letter: 'zh', cue: '"j" with tongue curled up', examplePinyin: 'zhī', hanzi: '知', meaning: 'know' },
+  { letter: 'ch', cue: '"ch" curled + breath', examplePinyin: 'chī', hanzi: '吃', meaning: 'eat' },
+  { letter: 'sh', cue: '"sh" with tongue curled up', examplePinyin: 'shū', hanzi: '书', meaning: 'book' },
+  { letter: 'r', cue: 'curled "r", no trill', examplePinyin: 'rén', hanzi: '人', meaning: 'person' },
+] as const;
+
 // Map common Pinyin + tone to a representative Hanzi so TTS reads it naturally
 const PINYIN_SAMPLE_HANZI: Record<string, string> = {
   mā: '妈',
@@ -292,6 +310,100 @@ export function ScriptAssemblerCard({
               </div>
             </div>
           </div>
+
+          {/* Beginner Pinyin Sound Guide */}
+          <div className="pt-3 border-t border-teal-700/15 dark:border-teal-400/15 space-y-3">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                  Beginner 4-Tone Ear Check (Same syllable, different meaning)
+                </span>
+                {ttsAvailable && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakText({
+                        text: '妈，麻，马，骂',
+                        language: 'zh',
+                        rate: Math.min(0.85, speechRate),
+                        onError: onAudioError,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-teal-800 dark:text-teal-300 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Volume2 className="w-3 h-3" />
+                    Listen all 4 tones
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {PINYIN_FOUR_TONES.map((item) => (
+                  <button
+                    key={item.tone}
+                    type="button"
+                    onClick={() =>
+                      ttsAvailable &&
+                      speakText({
+                        text: item.hanzi,
+                        language: 'zh',
+                        rate: speechRate,
+                        onError: onAudioError,
+                      })
+                    }
+                    className="rounded-xl p-2.5 bg-white/90 dark:bg-stone-900/80 border border-stone-200/80 dark:border-stone-800 hover:border-teal-600/40 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-teal-800 dark:text-teal-300">
+                        {item.pinyin}
+                      </span>
+                      <Volume2 className="w-3 h-3 text-stone-400" />
+                    </div>
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">
+                      {item.cue} · &ldquo;{item.meaning}&rdquo;
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                Tricky Pinyin Letters (Tap any card to hear)
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {PINYIN_SOUND_TRAPS.map((item) => (
+                  <button
+                    key={item.letter}
+                    type="button"
+                    onClick={() =>
+                      ttsAvailable &&
+                      speakText({
+                        text: item.hanzi,
+                        language: 'zh',
+                        rate: speechRate,
+                        onError: onAudioError,
+                      })
+                    }
+                    className="rounded-xl p-2.5 bg-white/90 dark:bg-stone-900/80 border border-stone-200/80 dark:border-stone-800 hover:border-teal-600/40 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                        {item.letter}{' '}
+                        <span className="text-xs font-normal text-teal-700 dark:text-teal-300">
+                          ({item.examplePinyin})
+                        </span>
+                      </span>
+                      <Volume2 className="w-3 h-3 text-stone-400 shrink-0" />
+                    </div>
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
+                      {item.cue}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -408,6 +520,100 @@ export function ScriptAssemblerCard({
                     {tone === 2 && '2 ˊ Rising'}
                     {tone === 3 && '3 ˇ Dip'}
                     {tone === 4 && '4 ˋ Fall'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Beginner Pinyin Sound Guide */}
+          <div className="pt-3 border-t border-teal-700/15 dark:border-teal-400/15 space-y-3">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                  Beginner 4-Tone Ear Check (Same syllable, different meaning)
+                </span>
+                {ttsAvailable && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakText({
+                        text: '妈，麻，马，骂',
+                        language: 'zh',
+                        rate: Math.min(0.85, speechRate),
+                        onError: onAudioError,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-teal-800 dark:text-teal-300 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Volume2 className="w-3 h-3" />
+                    Listen all 4 tones
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {PINYIN_FOUR_TONES.map((item) => (
+                  <button
+                    key={item.tone}
+                    type="button"
+                    onClick={() =>
+                      ttsAvailable &&
+                      speakText({
+                        text: item.hanzi,
+                        language: 'zh',
+                        rate: speechRate,
+                        onError: onAudioError,
+                      })
+                    }
+                    className="rounded-xl p-2.5 bg-white/90 dark:bg-stone-900/80 border border-stone-200/80 dark:border-stone-800 hover:border-teal-600/40 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-teal-800 dark:text-teal-300">
+                        {item.pinyin}
+                      </span>
+                      <Volume2 className="w-3 h-3 text-stone-400" />
+                    </div>
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">
+                      {item.cue} · &ldquo;{item.meaning}&rdquo;
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                Tricky Pinyin Letters (Tap any card to hear)
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {PINYIN_SOUND_TRAPS.map((item) => (
+                  <button
+                    key={item.letter}
+                    type="button"
+                    onClick={() =>
+                      ttsAvailable &&
+                      speakText({
+                        text: item.hanzi,
+                        language: 'zh',
+                        rate: speechRate,
+                        onError: onAudioError,
+                      })
+                    }
+                    className="rounded-xl p-2.5 bg-white/90 dark:bg-stone-900/80 border border-stone-200/80 dark:border-stone-800 hover:border-teal-600/40 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                        {item.letter}{' '}
+                        <span className="text-xs font-normal text-teal-700 dark:text-teal-300">
+                          ({item.examplePinyin})
+                        </span>
+                      </span>
+                      <Volume2 className="w-3 h-3 text-stone-400 shrink-0" />
+                    </div>
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
+                      {item.cue}
+                    </div>
                   </button>
                 ))}
               </div>
