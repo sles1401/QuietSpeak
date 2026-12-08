@@ -1,0 +1,473 @@
+import {
+  BatteryLow,
+  Layers,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { useState } from 'react';
+import { LANGUAGE_META } from '../types';
+import type {
+  LanguageCode,
+  PromptCategory,
+  PromptItem,
+  ScriptVisibilitySettings,
+} from '../types';
+import { isTtsSupported, speakText, stopSpeaking } from '../utils/speech';
+
+interface PromptWorkspaceProps {
+  language: LanguageCode;
+  prompts: PromptItem[];
+  selectedPrompt: PromptItem;
+  onSelectPrompt: (prompt: PromptItem) => void;
+  onAddCustomPrompt: (prompt: PromptItem) => void;
+  onDeleteCustomPrompt: (id: string) => void;
+  visibility: ScriptVisibilitySettings;
+  lowEnergyMode: boolean;
+  speechRate: number;
+  onChangeSpeechRate: (rate: number) => void;
+  categoryFilter: PromptCategory | 'all';
+  onChangeCategoryFilter: (cat: PromptCategory | 'all') => void;
+}
+
+const CATEGORY_LABELS: Record<PromptCategory | 'all', string> = {
+  all: 'All',
+  'quick-starter': '1-Phrase Starter',
+  'micro-monologue': 'Micro-Monologue',
+  shadowing: 'Shadowing',
+};
+
+export function PromptWorkspace({
+  language,
+  prompts,
+  selectedPrompt,
+  onSelectPrompt,
+  onAddCustomPrompt,
+  onDeleteCustomPrompt,
+  visibility,
+  lowEnergyMode,
+  speechRate,
+  onChangeSpeechRate,
+  categoryFilter,
+  onChangeCategoryFilter,
+}: PromptWorkspaceProps) {
+  const [showFragments, setShowFragments] = useState(true);
+  const [activeFragmentIdx, setActiveFragmentIdx] = useState<number | null>(0);
+  const [isSpeakingAudio, setIsSpeakingAudio] = useState(false);
+  const [showCustomForm, setShowCustomForm] = useState(false);
+
+  // Custom prompt form state
+  const [customTitle, setCustomTitle] = useState('');
+  const [customText, setCustomText] = useState('');
+  const [customRomanization, setCustomRomanization] = useState('');
+  const [customTranslation, setCustomTranslation] = useState('');
+  const [fragContext, setFragContext] = useState('');
+  const [fragCore, setFragCore] = useState('');
+  const [fragDetail, setFragDetail] = useState('');
+
+  const ttsAvailable = isTtsSupported();
+  const meta = LANGUAGE_META[language];
+
+  const handleListen = (textToSpeak: string) => {
+    if (isSpeakingAudio) {
+      stopSpeaking();
+      setIsSpeakingAudio(false);
+      return;
+    }
+    speakText(
+      textToSpeak,
+      language,
+      speechRate,
+      () => setIsSpeakingAudio(true),
+      () => setIsSpeakingAudio(false)
+    );
+  };
+
+  const handleNextPrompt = () => {
+    if (prompts.length <= 1) return;
+    const currentIndex = prompts.findIndex((p) => p.id === selectedPrompt.id);
+    const nextIndex = (currentIndex + 1) % prompts.length;
+    onSelectPrompt(prompts[nextIndex]);
+    setActiveFragmentIdx(0);
+  };
+
+  const handleSaveCustom = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customText.trim()) return;
+
+    const fragments = [
+      fragContext.trim()
+        ? { stepLabel: 'Context', text: fragContext.trim() }
+        : null,
+      fragCore.trim()
+        ? { stepLabel: 'Core Idea', text: fragCore.trim() }
+        : null,
+      fragDetail.trim()
+        ? { stepLabel: 'Quick Detail', text: fragDetail.trim() }
+        : null,
+    ].filter((f): f is { stepLabel: string; text: string } => f !== null);
+
+    const newPrompt: PromptItem = {
+      id: `custom-${Date.now()}`,
+      language,
+      category: lowEnergyMode ? 'quick-starter' : 'micro-monologue',
+      title: customTitle.trim() || 'Custom thought',
+      promptText: customText.trim(),
+      romanization: customRomanization.trim() || undefined,
+      translation: customTranslation.trim() || undefined,
+      fragments:
+        fragments.length > 0
+          ? fragments
+          : [
+              { stepLabel: 'Context', text: 'Start with where you are or when...' },
+              { stepLabel: 'Core Idea', text: customText.trim() },
+              { stepLabel: 'Quick Detail', text: 'Add one small reason or detail.' },
+            ],
+      isCustom: true,
+    };
+
+    onAddCustomPrompt(newPrompt);
+    onSelectPrompt(newPrompt);
+    setCustomTitle('');
+    setCustomText('');
+    setCustomRomanization('');
+    setCustomTranslation('');
+    setFragContext('');
+    setFragCore('');
+    setFragDetail('');
+    setShowCustomForm(false);
+  };
+
+  const categoriesToShow: Array<PromptCategory | 'all'> = lowEnergyMode
+    ? ['all', 'quick-starter', 'shadowing']
+    : ['all', 'quick-starter', 'micro-monologue', 'shadowing'];
+
+  return (
+    <section className="rounded-2xl border border-stone-200/90 dark:border-stone-800 bg-white/85 dark:bg-stone-900/75 p-5 sm:p-6 shadow-2xs space-y-5">
+      {lowEnergyMode && (
+        <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3.5 py-2.5 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+          <BatteryLow className="w-4 h-4 mt-0.5 shrink-0" />
+          <div>
+            <span className="font-medium">Cool-Down Mode active:</span> Showing gentle 1-sentence
+            starters and shadowing prompts only. Speaking a single phrase counts.
+          </div>
+        </div>
+      )}
+
+      {/* Top controls: Category filter + New Custom Prompt */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {categoriesToShow.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => onChangeCategoryFilter(cat)}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                categoryFilter === cat
+                  ? 'bg-stone-800 text-stone-100 dark:bg-stone-200 dark:text-stone-900'
+                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+              }`}
+            >
+              {CATEGORY_LABELS[cat]}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleNextPrompt}
+            disabled={prompts.length <= 1}
+            className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Next prompt
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowCustomForm((prev) => !prev)}
+            className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-teal-700/25 dark:border-teal-400/25 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-900/40 transition-colors inline-flex items-center gap-1 cursor-pointer"
+          >
+            {showCustomForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+            Custom
+          </button>
+        </div>
+      </div>
+
+      {/* Custom Prompt Form */}
+      {showCustomForm && (
+        <form
+          onSubmit={handleSaveCustom}
+          className="rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50/80 dark:bg-stone-950/50 p-4 space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+              Create a custom {meta.name} prompt
+            </h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              type="text"
+              value={customTitle}
+              onChange={(e) => setCustomTitle(e.target.value)}
+              placeholder="Short title (optional)"
+              className="px-3 py-2 rounded-lg text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+            />
+            {language !== 'en' && (
+              <input
+                type="text"
+                value={customRomanization}
+                onChange={(e) => setCustomRomanization(e.target.value)}
+                placeholder={`${meta.romanizationLabel} (optional)`}
+                className="px-3 py-2 rounded-lg text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+              />
+            )}
+          </div>
+          <textarea
+            required
+            rows={2}
+            value={customText}
+            onChange={(e) => setCustomText(e.target.value)}
+            placeholder={`Write your ${meta.name} phrase or prompt...`}
+            className="w-full px-3 py-2 rounded-lg text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+          />
+          {language !== 'en' && (
+            <input
+              type="text"
+              value={customTranslation}
+              onChange={(e) => setCustomTranslation(e.target.value)}
+              placeholder="English meaning (optional)"
+              className="w-full px-3 py-2 rounded-lg text-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+            />
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
+              type="text"
+              value={fragContext}
+              onChange={(e) => setFragContext(e.target.value)}
+              placeholder="Fragment 1: Context"
+              className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+            />
+            <input
+              type="text"
+              value={fragCore}
+              onChange={(e) => setFragCore(e.target.value)}
+              placeholder="Fragment 2: Core Idea"
+              className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+            />
+            <input
+              type="text"
+              value={fragDetail}
+              onChange={(e) => setFragDetail(e.target.value)}
+              placeholder="Fragment 3: Quick Detail"
+              className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCustomForm(false)}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-teal-700 text-white hover:bg-teal-800 transition-colors cursor-pointer"
+            >
+              Save & Use Prompt
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Prompt Picker Pills */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {prompts.map((item) => {
+          const active = item.id === selectedPrompt.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                onSelectPrompt(item);
+                setActiveFragmentIdx(0);
+              }}
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                active
+                  ? 'bg-teal-700/10 dark:bg-teal-400/10 border-teal-700/30 dark:border-teal-400/30 text-teal-900 dark:text-teal-200'
+                  : 'bg-stone-50 dark:bg-stone-800/50 border-stone-200/80 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:border-stone-300 dark:hover:border-stone-700'
+              }`}
+            >
+              {item.isCustom ? `★ ${item.title}` : item.title}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main Prompt Card */}
+      <div className="rounded-2xl bg-stone-50/90 dark:bg-stone-950/60 border border-stone-200/80 dark:border-stone-800 p-5 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-block text-[11px] font-medium uppercase tracking-wider text-teal-700 dark:text-teal-400">
+              {CATEGORY_LABELS[selectedPrompt.category]}
+            </span>
+            <h2 className="text-sm font-medium text-stone-500 dark:text-stone-400">
+              {selectedPrompt.title}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {selectedPrompt.isCustom && (
+              <button
+                type="button"
+                onClick={() => onDeleteCustomPrompt(selectedPrompt.id)}
+                title="Delete custom prompt"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-stone-200/60 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            {ttsAvailable && (
+              <div className="flex items-center gap-1 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl p-1">
+                <button
+                  type="button"
+                  onClick={() => handleListen(selectedPrompt.promptText)}
+                  className="px-2.5 py-1 rounded-lg text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {isSpeakingAudio ? (
+                    <>
+                      <VolumeX className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                      Stop
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                      Listen
+                    </>
+                  )}
+                </button>
+                <select
+                  aria-label="Playback speed"
+                  value={speechRate}
+                  onChange={(e) => onChangeSpeechRate(Number(e.target.value))}
+                  className="text-[11px] bg-transparent text-stone-500 dark:text-stone-400 pr-1 focus:outline-none cursor-pointer"
+                >
+                  <option value={0.75}>0.75x</option>
+                  <option value={0.9}>0.9x</option>
+                  <option value={1}>1.0x</option>
+                </select>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <p className="text-xl sm:text-2xl font-medium leading-relaxed text-stone-900 dark:text-stone-100">
+          {selectedPrompt.promptText}
+        </p>
+
+        {visibility.showRomanization && selectedPrompt.romanization && (
+          <p className="text-sm sm:text-base text-teal-800 dark:text-teal-300/90 font-normal">
+            {selectedPrompt.romanization}
+          </p>
+        )}
+
+        {visibility.showTranslation && selectedPrompt.translation && (
+          <p className="text-sm text-stone-600 dark:text-stone-400">
+            {selectedPrompt.translation}
+          </p>
+        )}
+
+        {visibility.showScriptTip && selectedPrompt.scriptNote && (
+          <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 flex items-start gap-2 text-xs text-stone-500 dark:text-stone-400">
+            <Sparkles className="w-3.5 h-3.5 mt-0.5 shrink-0 text-teal-600 dark:text-teal-400" />
+            <span>{selectedPrompt.scriptNote}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Fragment-First Helper */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setShowFragments((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 cursor-pointer"
+          >
+            <Layers className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+            Fragment-First Helper (one small piece at a time)
+            <span className="text-[11px] text-stone-400 dark:text-stone-500">
+              {showFragments ? '— Hide' : '— Show'}
+            </span>
+          </button>
+        </div>
+
+        {showFragments && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {selectedPrompt.fragments.map((frag, index) => {
+              const isFocused = activeFragmentIdx === index;
+              return (
+                <div
+                  key={`${selectedPrompt.id}-frag-${index}`}
+                  onClick={() => setActiveFragmentIdx(isFocused ? null : index)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveFragmentIdx(isFocused ? null : index);
+                    }
+                  }}
+                  className={`rounded-xl p-3 border text-left transition-all cursor-pointer ${
+                    isFocused
+                      ? 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-600/35 dark:border-teal-400/35'
+                      : 'bg-stone-50/60 dark:bg-stone-900/50 border-stone-200/80 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                      {index + 1}. {frag.stepLabel}
+                    </span>
+                    {ttsAvailable && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          speakText(frag.text, language, speechRate);
+                        }}
+                        title="Listen to this fragment"
+                        aria-label={`Listen to ${frag.stepLabel}`}
+                        className="p-1 rounded-md text-stone-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-white/80 dark:hover:bg-stone-800 cursor-pointer"
+                      >
+                        <Volume2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-sm font-medium text-stone-800 dark:text-stone-200">
+                    {frag.text}
+                  </p>
+                  {visibility.showRomanization && frag.romanization && (
+                    <p className="text-xs text-teal-800/80 dark:text-teal-300/80 mt-1">
+                      {frag.romanization}
+                    </p>
+                  )}
+                  {visibility.showTranslation && frag.translation && (
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                      {frag.translation}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

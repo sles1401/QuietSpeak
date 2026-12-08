@@ -1,0 +1,112 @@
+export type LanguageCode = 'en' | 'zh' | 'ko';
+
+export type PracticeMode = 'speaking' | 'shadowing' | 'cool-down';
+
+export type PromptCategory = 'quick-starter' | 'micro-monologue' | 'shadowing';
+
+export type FrictionTag =
+  | 'none'
+  | 'vocabulary-recall'
+  | 'sentence-flow'
+  | 'pronunciation-tone'
+  | 'voice-hesitation';
+
+export interface FragmentChunk {
+  stepLabel: string; // e.g., "Context", "Core Idea", "Quick Detail"
+  text: string;
+  romanization?: string; // Pinyin or Korean romanization
+  translation?: string;
+}
+
+export interface PromptItem {
+  id: string;
+  language: LanguageCode;
+  category: PromptCategory;
+  title: string;
+  promptText: string;
+  romanization?: string; // Pinyin with tones or Korean romanization
+  translation?: string; // English meaning for zh/ko
+  scriptNote?: string; // Tone tip (Mandarin) or Hangul/batchim tip (Korean)
+  fragments: FragmentChunk[];
+  isCustom?: boolean;
+}
+
+export interface SpeakingEntry {
+  id: string;
+  createdAt: string; // ISO timestamp
+  language: LanguageCode;
+  mode: PracticeMode;
+  durationSeconds: number;
+  promptTitle: string;
+  promptText: string;
+  frictionTag: FrictionTag;
+  smallWin: string;
+  draftTranscript: string;
+  notes: string;
+}
+
+export interface ScriptVisibilitySettings {
+  showRomanization: boolean; // Pinyin / Korean romanization
+  showTranslation: boolean;
+  showScriptTip: boolean;
+}
+
+export interface AppSettings {
+  theme: 'light' | 'dark';
+  activeLanguage: LanguageCode;
+  practiceMode: PracticeMode;
+  timerDurationSeconds: number; // 60, 120, 180, 300
+  noCorrectionZone: boolean;
+  lowEnergyMode: boolean;
+  scriptVisibility: ScriptVisibilitySettings;
+  speechRate: number; // 0.7 to 1.1 for gentle TTS playback
+}
+
+export interface QuietSpeakBackup {
+  version: 1;
+  exportedAt: string;
+  settings: AppSettings;
+  entries: SpeakingEntry[];
+  customPrompts: PromptItem[];
+}
+
+export const LANGUAGE_META: Record<
+  LanguageCode,
+  {
+    name: string;
+    nativeName: string;
+    bcp47: string;
+    scriptLabel: string;
+    romanizationLabel: string;
+  }
+> = {
+  en: {
+    name: 'English',
+    nativeName: 'English',
+    bcp47: 'en-US',
+    scriptLabel: 'Natural phrasing',
+    romanizationLabel: 'Pronunciation cue',
+  },
+  zh: {
+    name: 'Mandarin',
+    nativeName: '普通话',
+    bcp47: 'zh-CN',
+    scriptLabel: 'Pinyin & Tone helper',
+    romanizationLabel: 'Pinyin',
+  },
+  ko: {
+    name: 'Korean',
+    nativeName: '한국어',
+    bcp47: 'ko-KR',
+    scriptLabel: 'Hangul guide',
+    romanizationLabel: 'Romanization',
+  },
+};
+
+export const FRICTION_LABELS: Record<FrictionTag, string> = {
+  none: 'Felt smooth / No friction',
+  'vocabulary-recall': 'Vocabulary recall',
+  'sentence-flow': 'Sentence flow',
+  'pronunciation-tone': 'Pronunciation / Tone',
+  'voice-hesitation': 'Voice hesitation',
+};
