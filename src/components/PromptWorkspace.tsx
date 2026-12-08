@@ -176,8 +176,12 @@ export function PromptWorkspace({
         <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3.5 py-2.5 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
           <BatteryLow className="w-4 h-4 mt-0.5 shrink-0" />
           <div>
-            <span className="font-medium">Cool-Down Mode active:</span> Showing gentle 1-sentence
-            starters and shadowing prompts only. Speaking a single phrase counts.
+            <span className="font-medium">
+              {isId ? 'Mode Santai aktif:' : 'Cool-Down Mode active:'}
+            </span>{' '}
+            {isId
+              ? 'Hanya menampilkan prompt 1 kalimat dan ikuti suara. Mengucap satu frasa saja sudah cukup.'
+              : 'Showing gentle 1-sentence starters and shadowing prompts only. Speaking a single phrase counts.'}
           </div>
         </div>
       )}
@@ -209,7 +213,7 @@ export function PromptWorkspace({
             className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Next prompt
+            {isId ? 'Prompt lain' : 'Next prompt'}
           </button>
 
           <button
@@ -218,7 +222,7 @@ export function PromptWorkspace({
             className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-teal-700/25 dark:border-teal-400/25 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-900/40 transition-colors inline-flex items-center gap-1 cursor-pointer"
           >
             {showCustomForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-            Custom
+            {isId ? 'Kustom' : 'Custom'}
           </button>
         </div>
       </div>
@@ -414,12 +418,12 @@ export function PromptWorkspace({
                   {isSpeakingAudio ? (
                     <>
                       <VolumeX className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                      Stop
+                      {isId ? 'Berhenti' : 'Stop'}
                     </>
                   ) : (
                     <>
                       <Volume2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                      Listen
+                      {isId ? 'Dengar' : 'Listen'}
                     </>
                   )}
                 </button>
@@ -531,9 +535,17 @@ export function PromptWorkspace({
             className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 cursor-pointer"
           >
             <Layers className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            Fragment-First Helper (one small piece at a time)
+            {isId
+              ? 'Bantu Per Potong (satu bagian kecil dulu)'
+              : 'Fragment-First Helper (one small piece at a time)'}
             <span className="text-[11px] text-stone-400 dark:text-stone-500">
-              {showFragments ? '— Hide' : '— Show'}
+              {showFragments
+                ? isId
+                  ? '— Sembunyikan'
+                  : '— Hide'
+                : isId
+                  ? '— Tampilkan'
+                  : '— Show'}
             </span>
           </button>
         </div>

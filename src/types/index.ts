@@ -161,3 +161,11 @@ export const FRICTION_LABELS: Record<FrictionTag, string> = {
   'pronunciation-tone': 'Pronunciation / Tone',
   'voice-hesitation': 'Voice hesitation',
 };
+
+export const FRICTION_LABELS_ID: Record<FrictionTag, string> = {
+  none: 'Lancar / Tanpa kendala',
+  'vocabulary-recall': 'Ingat kosakata',
+  'sentence-flow': 'Alur kalimat',
+  'pronunciation-tone': 'Pelafalan / Nada',
+  'voice-hesitation': 'Ragu saat bersuara',
+};

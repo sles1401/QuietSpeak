@@ -11,7 +11,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSpeakingTimer } from '../hooks/useSpeakingTimer';
 import { LANGUAGE_META } from '../types';
-import type { LanguageCode, PracticeMode } from '../types';
+import type { GuideLanguage, LanguageCode, PracticeMode } from '../types';
 import {
   getSpeechRecognitionConstructor,
   isSttSupported,
@@ -21,6 +21,7 @@ import { formatDuration } from '../utils/stats';
 
 interface SpeakingTimerPanelProps {
   language: LanguageCode;
+  guideLanguage: GuideLanguage;
   practiceMode: PracticeMode;
   onChangePracticeMode: (mode: PracticeMode) => void;
   targetSeconds: number;
@@ -44,6 +45,7 @@ const DURATION_PRESETS = [
 
 export function SpeakingTimerPanel({
   language,
+  guideLanguage,
   practiceMode,
   onChangePracticeMode,
   targetSeconds,
@@ -53,6 +55,7 @@ export function SpeakingTimerPanel({
   lowEnergyMode,
   onSessionComplete,
 }: SpeakingTimerPanelProps) {
+  const isId = guideLanguage === 'id';
   const sttSupported = isSttSupported();
   const recorderSupported =
     typeof window !== 'undefined' &&
@@ -258,12 +261,20 @@ export function SpeakingTimerPanel({
   };
 
   const effectiveModeLabel = lowEnergyMode
-    ? 'Cool-Down'
+    ? isId
+      ? 'Mode Santai'
+      : 'Cool-Down'
     : practiceMode === 'shadowing'
-      ? 'Shadowing'
+      ? isId
+        ? 'Ikuti Suara'
+        : 'Shadowing'
       : practiceMode === 'dialogue'
-        ? 'Dialogue'
-        : 'Speaking';
+        ? isId
+          ? 'Dialog'
+          : 'Dialogue'
+        : isId
+          ? 'Bicara'
+          : 'Speaking';
 
   return (
     <section className="rounded-2xl border border-stone-200/90 dark:border-stone-800 bg-white/85 dark:bg-stone-900/75 p-5 sm:p-6 shadow-2xs space-y-5">
@@ -280,7 +291,7 @@ export function SpeakingTimerPanel({
                 : 'text-stone-600 dark:text-stone-400'
             }`}
           >
-            Free Speaking
+            {isId ? 'Bicara Bebas' : 'Free Speaking'}
           </button>
           <button
             type="button"
@@ -292,7 +303,7 @@ export function SpeakingTimerPanel({
                 : 'text-stone-600 dark:text-stone-400'
             }`}
           >
-            Shadowing
+            {isId ? 'Ikuti Suara' : 'Shadowing'}
           </button>
           <button
             type="button"
@@ -304,7 +315,7 @@ export function SpeakingTimerPanel({
                 : 'text-stone-600 dark:text-stone-400'
             }`}
           >
-            Dialogue
+            {isId ? 'Dialog' : 'Dialogue'}
           </button>
         </div>
 
@@ -341,10 +352,17 @@ export function SpeakingTimerPanel({
             }`}
           />
           <span>
-            {status === 'idle' && `Ready · ${effectiveModeLabel} (${formatDuration(targetSeconds)})`}
-            {status === 'running' && `${effectiveModeLabel} in progress`}
-            {status === 'paused' && 'Paused — take your time'}
-            {status === 'completed' && 'Session complete'}
+            {status === 'idle' &&
+              (isId
+                ? `Siap · ${effectiveModeLabel} (${formatDuration(targetSeconds)})`
+                : `Ready · ${effectiveModeLabel} (${formatDuration(targetSeconds)})`)}
+            {status === 'running' &&
+              (isId
+                ? `${effectiveModeLabel} sedang berjalan`
+                : `${effectiveModeLabel} in progress`)}
+            {status === 'paused' &&
+              (isId ? 'Dijeda — santai saja' : 'Paused — take your time')}
+            {status === 'completed' && (isId ? 'Sesi selesai' : 'Session complete')}
           </span>
         </div>
 
@@ -353,7 +371,7 @@ export function SpeakingTimerPanel({
             {formatDuration(remainingSeconds)}
           </div>
           <div className="text-xs text-stone-400 dark:text-stone-500 tabular-nums">
-            {formatDuration(elapsedSeconds)} elapsed
+            {formatDuration(elapsedSeconds)} {isId ? 'berjalan' : 'elapsed'}
           </div>
         </div>
 
@@ -374,7 +392,7 @@ export function SpeakingTimerPanel({
               className="px-5 py-2.5 rounded-xl text-sm font-medium bg-teal-700 hover:bg-teal-800 text-white shadow-xs transition-colors inline-flex items-center gap-2 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
-              Begin {effectiveModeLabel}
+              {isId ? `Mulai ${effectiveModeLabel}` : `Begin ${effectiveModeLabel}`}
             </button>
           )}
 
@@ -386,7 +404,7 @@ export function SpeakingTimerPanel({
                 className="px-4 py-2 rounded-xl text-sm font-medium bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 hover:bg-stone-300/80 dark:hover:bg-stone-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Pause className="w-4 h-4" />
-                Pause
+                {isId ? 'Jeda' : 'Pause'}
               </button>
               <button
                 type="button"
@@ -394,7 +412,7 @@ export function SpeakingTimerPanel({
                 className="px-4 py-2 rounded-xl text-sm font-medium bg-teal-700 hover:bg-teal-800 text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                Done for now
+                {isId ? 'Selesai dulu' : 'Done for now'}
               </button>
             </>
           )}
@@ -407,7 +425,7 @@ export function SpeakingTimerPanel({
                 className="px-4 py-2 rounded-xl text-sm font-medium bg-teal-700 hover:bg-teal-800 text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
-                Resume
+                {isId ? 'Lanjut' : 'Resume'}
               </button>
               <button
                 type="button"
@@ -415,13 +433,13 @@ export function SpeakingTimerPanel({
                 className="px-4 py-2 rounded-xl text-sm font-medium bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 hover:bg-stone-300/80 dark:hover:bg-stone-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                Finish & Log
+                {isId ? 'Selesai & Catat' : 'Finish & Log'}
               </button>
               <button
                 type="button"
                 onClick={handleReset}
                 className="p-2 rounded-xl text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-200/60 dark:hover:bg-stone-800 transition-colors cursor-pointer"
-                title="Reset timer"
+                title={isId ? 'Ulangi timer' : 'Reset timer'}
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -435,7 +453,7 @@ export function SpeakingTimerPanel({
               className="px-4 py-2 rounded-xl text-sm font-medium bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 hover:bg-stone-300/80 dark:hover:bg-stone-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              Start another round
+              {isId ? 'Mulai sesi baru' : 'Start another round'}
             </button>
           )}
         </div>
@@ -454,10 +472,13 @@ export function SpeakingTimerPanel({
         >
           <ShieldCheck className="w-4 h-4 shrink-0" />
           <span>
-            No-Correction Zone: <strong>{noCorrectionZone ? 'ON' : 'OFF'}</strong>
+            {isId ? 'Zona Tanpa Koreksi:' : 'No-Correction Zone:'}{' '}
+            <strong>{noCorrectionZone ? 'ON' : 'OFF'}</strong>
             <span className="hidden md:inline text-stone-500 dark:text-stone-400 font-normal">
               {' '}
-              — hides edits & draft text until timer ends
+              {isId
+                ? '— sembunyikan edit & teks sampai timer selesai'
+                : '— hides edits & draft text until timer ends'}
             </span>
           </span>
         </button>
@@ -475,7 +496,13 @@ export function SpeakingTimerPanel({
               }`}
             >
               <Mic className="w-3.5 h-3.5" />
-              {recordAudioEnabled ? 'Record Voice: ON' : 'Record Voice: OFF'}
+              {isId
+                ? recordAudioEnabled
+                  ? 'Rekam Suara: ON'
+                  : 'Rekam Suara: OFF'
+                : recordAudioEnabled
+                  ? 'Record Voice: ON'
+                  : 'Record Voice: OFF'}
             </button>
           )}
 
@@ -495,10 +522,16 @@ export function SpeakingTimerPanel({
               <MicOff className="w-3.5 h-3.5" />
             )}
             {!sttSupported
-              ? 'Voice draft unavailable in browser'
+              ? isId
+                ? 'Tulis suara tidak didukung browser'
+                : 'Voice draft unavailable in browser'
               : captureMicEnabled
-                ? 'Draft Capture: ON'
-                : 'Draft Capture: OFF'}
+                ? isId
+                  ? 'Tulis Otomatis: ON'
+                  : 'Draft Capture: ON'
+                : isId
+                  ? 'Tulis Otomatis: OFF'
+                  : 'Draft Capture: OFF'}
           </button>
         </div>
       </div>

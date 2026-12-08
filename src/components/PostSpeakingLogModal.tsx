@@ -1,11 +1,12 @@
 import { Check, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
-import { FRICTION_LABELS } from '../types';
-import type { FrictionTag } from '../types';
+import { FRICTION_LABELS, FRICTION_LABELS_ID } from '../types';
+import type { FrictionTag, GuideLanguage } from '../types';
 import { formatDuration } from '../utils/stats';
 
 interface PostSpeakingLogModalProps {
   isOpen: boolean;
+  guideLanguage: GuideLanguage;
   elapsedSeconds: number;
   draftTranscript: string;
   recordedAudioUrl?: string | null;
@@ -28,12 +29,15 @@ const FRICTION_OPTIONS: FrictionTag[] = [
 
 export function PostSpeakingLogModal({
   isOpen,
+  guideLanguage,
   elapsedSeconds,
   draftTranscript,
   recordedAudioUrl,
   onSave,
   onSkip,
 }: PostSpeakingLogModalProps) {
+  const isId = guideLanguage === 'id';
+  const frictionLabels = isId ? FRICTION_LABELS_ID : FRICTION_LABELS;
   const [frictionTag, setFrictionTag] = useState<FrictionTag>('none');
   const [smallWin, setSmallWin] = useState('');
   const [notes, setNotes] = useState('');
@@ -66,16 +70,18 @@ export function PostSpeakingLogModal({
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 dark:text-teal-400">
               <Sparkles className="w-3.5 h-3.5" />
-              Post-Session Review · {formatDuration(elapsedSeconds)}
+              {isId ? 'Ulasan Sesi' : 'Post-Session Review'} · {formatDuration(elapsedSeconds)}
             </span>
             <h2
               id="post-session-title"
               className="text-lg font-semibold text-stone-900 dark:text-stone-100 mt-0.5"
             >
-              Quick 2-Step Capture
+              {isId ? 'Catat Cepat 2 Langkah' : 'Quick 2-Step Capture'}
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Totally optional—keep it light, or skip if you just want to rest.
+              {isId
+                ? 'Opsional saja—isi singkat atau lewati kalau ingin langsung istirahat.'
+                : 'Totally optional—keep it light, or skip if you just want to rest.'}
             </p>
           </div>
           <button
@@ -92,7 +98,7 @@ export function PostSpeakingLogModal({
           {/* Step 1: One Friction Point */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-              1. One Friction Point
+              {isId ? '1. Satu Kendala' : '1. One Friction Point'}
             </label>
             <div className="flex flex-wrap gap-2">
               {FRICTION_OPTIONS.map((tag) => {
@@ -108,7 +114,7 @@ export function PostSpeakingLogModal({
                         : 'bg-white dark:bg-stone-950/50 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-300 dark:hover:border-stone-600'
                     }`}
                   >
-                    {FRICTION_LABELS[tag]}
+                    {frictionLabels[tag]}
                   </button>
                 );
               })}
@@ -121,14 +127,18 @@ export function PostSpeakingLogModal({
               htmlFor="small-win-input"
               className="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300"
             >
-              2. One Small Win / Phrase Kept
+              {isId ? '2. Satu Kemenangan Kecil / Frasa yang Berhasil' : '2. One Small Win / Phrase Kept'}
             </label>
             <input
               id="small-win-input"
               type="text"
               value={smallWin}
               onChange={(e) => setSmallWin(e.target.value)}
-              placeholder="e.g., Said '我觉得有点累' without pausing mid-phrase"
+              placeholder={
+                isId
+                  ? "cth: Berhasil bilang '我觉得有点累' tanpa berhenti"
+                  : "e.g., Said '我觉得有点累' without pausing mid-phrase"
+              }
               className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-stone-950/60 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
             />
           </div>
@@ -137,7 +147,9 @@ export function PostSpeakingLogModal({
           {recordedAudioUrl && (
             <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-950/60 p-3 space-y-1.5">
               <span className="block text-xs font-medium text-stone-600 dark:text-stone-300">
-                Your Voice Playback (local only — listen back calmly)
+                {isId
+                  ? 'Putar Ulang Suaramu (lokal saja — dengarkan dengan tenang)'
+                  : 'Your Voice Playback (local only — listen back calmly)'}
               </span>
               <audio controls src={recordedAudioUrl} className="w-full h-9" />
             </div>
@@ -150,7 +162,9 @@ export function PostSpeakingLogModal({
                 htmlFor="draft-review-input"
                 className="block text-xs font-medium text-stone-500 dark:text-stone-400"
               >
-                Captured Draft (now safe to review or edit)
+                {isId
+                  ? 'Draf Teks (sekarang aman untuk dilihat atau diedit)'
+                  : 'Captured Draft (now safe to review or edit)'}
               </label>
               <textarea
                 id="draft-review-input"
@@ -168,14 +182,18 @@ export function PostSpeakingLogModal({
               htmlFor="session-notes-input"
               className="block text-xs font-medium text-stone-500 dark:text-stone-400"
             >
-              Optional Note
+              {isId ? 'Catatan Tambahan (Opsional)' : 'Optional Note'}
             </label>
             <input
               id="session-notes-input"
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Anything else to remember for next time?"
+              placeholder={
+                isId
+                  ? 'Ada hal lain yang ingin diingat untuk sesi berikutnya?'
+                  : 'Anything else to remember for next time?'
+              }
               className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-stone-950/60 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
             />
           </div>
@@ -186,14 +204,14 @@ export function PostSpeakingLogModal({
               onClick={onSkip}
               className="px-4 py-2 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800 cursor-pointer"
             >
-              Skip & Return
+              {isId ? 'Lewati' : 'Skip & Return'}
             </button>
             <button
               type="submit"
               className="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-teal-700 hover:bg-teal-800 text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              Save Entry
+              {isId ? 'Simpan Catatan' : 'Save Entry'}
             </button>
           </div>
         </form>

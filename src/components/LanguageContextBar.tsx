@@ -1,9 +1,10 @@
 import { Eye, EyeOff, Languages } from 'lucide-react';
 import { LANGUAGE_META } from '../types';
-import type { LanguageCode, ScriptVisibilitySettings } from '../types';
+import type { GuideLanguage, LanguageCode, ScriptVisibilitySettings } from '../types';
 
 interface LanguageContextBarProps {
   activeLanguage: LanguageCode;
+  guideLanguage: GuideLanguage;
   onSelectLanguage: (lang: LanguageCode) => void;
   visibility: ScriptVisibilitySettings;
   onUpdateVisibility: (next: Partial<ScriptVisibilitySettings>) => void;
@@ -14,12 +15,17 @@ const LANGUAGES: LanguageCode[] = ['en', 'zh', 'ko'];
 
 export function LanguageContextBar({
   activeLanguage,
+  guideLanguage,
   onSelectLanguage,
   visibility,
   onUpdateVisibility,
   disabled = false,
 }: LanguageContextBarProps) {
+  const isId = guideLanguage === 'id';
   const meta = LANGUAGE_META[activeLanguage];
+  const langDisplayName: Record<LanguageCode, string> = isId
+    ? { en: 'Inggris', zh: 'Mandarin', ko: 'Korea' }
+    : { en: 'English', zh: 'Mandarin', ko: 'Korean' };
 
   return (
     <section
@@ -30,7 +36,7 @@ export function LanguageContextBar({
         <div className="flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-500 dark:text-stone-400 mr-1">
             <Languages className="w-3.5 h-3.5" />
-            Language
+            {isId ? 'Bahasa' : 'Language'}
           </span>
           <div className="flex items-center gap-1.5 flex-wrap">
             {LANGUAGES.map((code) => {
@@ -48,7 +54,7 @@ export function LanguageContextBar({
                       : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200/80 dark:hover:bg-stone-700'
                   }`}
                 >
-                  {item.name}
+                  {langDisplayName[code]}
                   {code !== 'en' && (
                     <span
                       className={`ml-1.5 text-[11px] ${
@@ -83,7 +89,11 @@ export function LanguageContextBar({
                 ) : (
                   <EyeOff className="w-3.5 h-3.5" />
                 )}
-                {meta.romanizationLabel}
+                {activeLanguage === 'zh'
+                  ? 'Pinyin'
+                  : isId
+                    ? 'Romanisasi'
+                    : meta.romanizationLabel}
               </button>
 
               <button
@@ -102,7 +112,7 @@ export function LanguageContextBar({
                 ) : (
                   <EyeOff className="w-3.5 h-3.5" />
                 )}
-                Meaning
+                {isId ? 'Arti' : 'Meaning'}
               </button>
             </>
           )}
@@ -121,7 +131,15 @@ export function LanguageContextBar({
             ) : (
               <EyeOff className="w-3.5 h-3.5" />
             )}
-            {activeLanguage === 'en' ? 'Cue' : meta.scriptLabel}
+            {isId
+              ? activeLanguage === 'en'
+                ? 'Petunjuk'
+                : activeLanguage === 'zh'
+                  ? 'Tips Pinyin & Nada'
+                  : 'Panduan Hangul'
+              : activeLanguage === 'en'
+                ? 'Cue'
+                : meta.scriptLabel}
           </button>
         </div>
       </div>

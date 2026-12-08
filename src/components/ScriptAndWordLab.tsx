@@ -167,20 +167,22 @@ export function ScriptAndWordLab({
   const filterTabs: Array<{ id: LabFilter; label: string }> =
     language === 'en'
       ? [
-          { id: 'all', label: `All Words (${languageItems.length})` },
-          { id: 'familiar', label: `Familiar (${familiarCount})` },
+          { id: 'all', label: isId ? `Semua Kata (${languageItems.length})` : `All Words (${languageItems.length})` },
+          { id: 'familiar', label: isId ? `Akrab (${familiarCount})` : `Familiar (${familiarCount})` },
         ]
       : [
-          { id: 'all', label: `All (${languageItems.length})` },
+          { id: 'all', label: isId ? `Semua (${languageItems.length})` : `All (${languageItems.length})` },
           {
             id: 'character',
             label:
               language === 'zh'
-                ? `Characters 汉字 (${charCount})`
+                ? isId
+                  ? `Karakter 汉字 (${charCount})`
+                  : `Characters 汉字 (${charCount})`
                 : `Hangul 자모 (${charCount})`,
           },
-          { id: 'word', label: `Words (${wordCount})` },
-          { id: 'familiar', label: `Familiar (${familiarCount})` },
+          { id: 'word', label: isId ? `Kata (${wordCount})` : `Words (${wordCount})` },
+          { id: 'familiar', label: isId ? `Akrab (${familiarCount})` : `Familiar (${familiarCount})` },
         ];
 
   return (
@@ -189,15 +191,22 @@ export function ScriptAndWordLab({
         <div>
           <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            {language === 'en'
-              ? 'English Words & Natural Chunks'
-              : language === 'zh'
-                ? 'Mandarin Characters & Words'
-                : 'Korean Hangul & Words'}
+            {isId
+              ? language === 'en'
+                ? 'Kata & Frasa Sehari-hari (Inggris)'
+                : language === 'zh'
+                  ? 'Karakter & Kata Mandarin'
+                  : 'Huruf Hangul & Kata Korea'
+              : language === 'en'
+                ? 'English Words & Natural Chunks'
+                : language === 'zh'
+                  ? 'Mandarin Characters & Words'
+                  : 'Korean Hangul & Words'}
           </h2>
           <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-            Listen, get familiar at your own pace, or tap &ldquo;Say this&rdquo; to bring any
-            item into Speaking Practice.
+            {isId
+              ? 'Dengarkan, pahami pelan-pelan, atau tekan "Ucapkan ini" untuk langsung latihan bicara.'
+              : 'Listen, get familiar at your own pace, or tap "Say this" to bring any item into Speaking Practice.'}
           </p>
         </div>
 
@@ -210,7 +219,13 @@ export function ScriptAndWordLab({
           className="self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-medium border border-teal-700/25 dark:border-teal-400/25 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-900/40 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
         >
           {showAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-          Add {language === 'en' ? 'Word' : 'Character / Word'}
+          {isId
+            ? language === 'en'
+              ? 'Tambah Kata'
+              : 'Tambah Huruf / Kata'
+            : language === 'en'
+              ? 'Add Word'
+              : 'Add Character / Word'}
         </button>
       </div>
 
@@ -322,6 +337,7 @@ export function ScriptAndWordLab({
       {/* Filter & Search Bar */}
       <ScriptAssemblerCard
         language={language}
+        guideLanguage={guideLanguage}
         speechRate={speechRate}
         onAudioError={(reason) => setAudioNotice(reason)}
       />
@@ -363,7 +379,7 @@ export function ScriptAndWordLab({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter by text or meaning..."
+            placeholder={isId ? 'Cari kata atau arti...' : 'Filter by text or meaning...'}
             className="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs bg-stone-50 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
           />
         </div>
@@ -572,7 +588,13 @@ export function ScriptAndWordLab({
                     }`}
                   >
                     <Check className="w-3 h-3" />
-                    {isFamiliar ? 'Feels familiar' : 'Mark familiar'}
+                    {isId
+                      ? isFamiliar
+                        ? 'Sudah akrab'
+                        : 'Tandai akrab'
+                      : isFamiliar
+                        ? 'Feels familiar'
+                        : 'Mark familiar'}
                   </button>
 
                   <button
@@ -581,7 +603,7 @@ export function ScriptAndWordLab({
                     className="px-2.5 py-1 rounded-lg text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-700/10 dark:hover:bg-teal-400/10 transition-colors inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Mic className="w-3 h-3" />
-                    Say this
+                    {isId ? 'Ucapkan ini' : 'Say this'}
                   </button>
                 </div>
               </article>

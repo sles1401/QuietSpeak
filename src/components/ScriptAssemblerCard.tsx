@@ -1,10 +1,11 @@
 import { ChevronDown, ChevronUp, Puzzle, Volume2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { LanguageCode } from '../types';
+import type { GuideLanguage, LanguageCode } from '../types';
 import { isTtsSupported, speakText } from '../utils/speech';
 
 interface ScriptAssemblerCardProps {
   language: LanguageCode;
+  guideLanguage: GuideLanguage;
   speechRate: number;
   onAudioError?: (reason: string) => void;
 }
@@ -166,9 +167,11 @@ function applyPinyinTone(finalStr: string, tone: 1 | 2 | 3 | 4): string {
 
 export function ScriptAssemblerCard({
   language,
+  guideLanguage,
   speechRate,
   onAudioError,
 }: ScriptAssemblerCardProps) {
+  const isId = guideLanguage === 'id';
   const [isOpen, setIsOpen] = useState(true);
 
   // Korean Hangul state
@@ -224,14 +227,22 @@ export function ScriptAssemblerCard({
           <Puzzle className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
           <div>
             <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-              {language === 'ko'
-                ? 'How Hangul Blocks Are Built (Cara Menyusun Hangul)'
-                : 'How Pinyin & Tones Combine (Cara Menyusun Pinyin)'}
+              {isId
+                ? language === 'ko'
+                  ? 'Cara Menyusun Blok Hangul'
+                  : 'Cara Menyusun Pinyin & Nada'
+                : language === 'ko'
+                  ? 'How Hangul Blocks Are Built'
+                  : 'How Pinyin & Tones Combine'}
             </h3>
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              {language === 'ko'
-                ? 'Tap a consonant + vowel + optional bottom letter (batchim) to see & hear how a syllable block forms.'
-                : 'Tap an initial + final + tone (1–4) to see where the tone mark goes and hear how it sounds.'}
+              {isId
+                ? language === 'ko'
+                  ? 'Pilih konsonan + vokal + huruf bawah opsional (batchim) untuk melihat & mendengar susunan suku katanya.'
+                  : 'Pilih awalan + akhiran + nada (1–4) untuk melihat posisi tanda nada dan mendengar bunyinya.'
+                : language === 'ko'
+                  ? 'Tap a consonant + vowel + optional bottom letter (batchim) to see & hear how a syllable block forms.'
+                  : 'Tap an initial + final + tone (1–4) to see where the tone mark goes and hear how it sounds.'}
             </p>
           </div>
         </button>
@@ -285,7 +296,7 @@ export function ScriptAssemblerCard({
                 className="self-start sm:self-auto px-3 py-2 rounded-xl text-xs font-medium bg-teal-700 hover:bg-teal-800 text-white inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                Listen &ldquo;{hangulResult.syllable}&rdquo;
+                {isId ? `Dengar "${hangulResult.syllable}"` : `Listen "${hangulResult.syllable}"`}
               </button>
             )}
           </div>
@@ -294,7 +305,7 @@ export function ScriptAssemblerCard({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                1. Initial Consonant (초성)
+                {isId ? '1. Konsonan Awal (초성)' : '1. Initial Consonant (초성)'}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {CHO_LIST.map((item, i) => (
@@ -319,7 +330,7 @@ export function ScriptAssemblerCard({
 
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                2. Vowel (중성)
+                {isId ? '2. Vokal (중성)' : '2. Vowel (중성)'}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {JUNG_LIST.map((item, i) => (
@@ -341,7 +352,7 @@ export function ScriptAssemblerCard({
 
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                3. Bottom / Batchim (종성)
+                {isId ? '3. Huruf Bawah / Batchim (종성)' : '3. Bottom / Batchim (종성)'}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {JONG_LIST.map((item, i) => (
@@ -368,7 +379,9 @@ export function ScriptAssemblerCard({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-                  Tricky Vowels Ear Check (ㅓ vs ㅗ vs ㅡ vs ㅐ)
+                  {isId
+                    ? 'Cek Vokal Mirip (ㅓ vs ㅗ vs ㅡ vs ㅐ)'
+                    : 'Tricky Vowels Ear Check (ㅓ vs ㅗ vs ㅡ vs ㅐ)'}
                 </span>
                 {ttsAvailable && (
                   <button
@@ -384,7 +397,7 @@ export function ScriptAssemblerCard({
                     className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-teal-800 dark:text-teal-300 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Volume2 className="w-3 h-3" />
-                    Listen all 4 vowels
+                    {isId ? 'Dengar semua 4 vokal' : 'Listen all 4 vowels'}
                   </button>
                 )}
               </div>
@@ -424,7 +437,9 @@ export function ScriptAssemblerCard({
 
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-                How Hangul Reads in Real Words (Batchim &amp; Liaison · Tap to hear)
+                {isId
+                  ? 'Cara Baca Hangul di Kata Asli (Batchim & Nyambung · Ketuk untuk dengar)'
+                  : 'How Hangul Reads in Real Words (Batchim & Liaison · Tap to hear)'}
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {HANGUL_READING_RULES.map((rule) => (
@@ -507,7 +522,9 @@ export function ScriptAssemblerCard({
                 className="self-start sm:self-auto px-3 py-2 rounded-xl text-xs font-medium bg-teal-700 hover:bg-teal-800 text-white inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                Listen &ldquo;{pinyinResult.sampleHanzi ?? pinyinResult.syllable}&rdquo;
+                {isId
+                  ? `Dengar "${pinyinResult.sampleHanzi ?? pinyinResult.syllable}"`
+                  : `Listen "${pinyinResult.sampleHanzi ?? pinyinResult.syllable}"`}
               </button>
             )}
           </div>
@@ -516,7 +533,7 @@ export function ScriptAssemblerCard({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                1. Initial (声母)
+                {isId ? '1. Awalan (声母)' : '1. Initial (声母)'}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {PINYIN_INITIALS.map((init) => (
@@ -538,7 +555,7 @@ export function ScriptAssemblerCard({
 
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                2. Final (韵母)
+                {isId ? '2. Akhiran (韵母)' : '2. Final (韵母)'}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {PINYIN_FINALS.map((fin) => (
@@ -560,7 +577,7 @@ export function ScriptAssemblerCard({
 
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                3. Tone (声调)
+                {isId ? '3. Nada (声调)' : '3. Tone (声调)'}
               </span>
               <div className="grid grid-cols-2 gap-1.5">
                 {([1, 2, 3, 4] as const).map((tone) => (
@@ -589,7 +606,9 @@ export function ScriptAssemblerCard({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-                  Beginner 4-Tone Ear Check (Same syllable, different meaning)
+                  {isId
+                    ? 'Cek Pendengaran 4 Nada (Suku kata sama, beda arti)'
+                    : 'Beginner 4-Tone Ear Check (Same syllable, different meaning)'}
                 </span>
                 {ttsAvailable && (
                   <button
@@ -605,7 +624,7 @@ export function ScriptAssemblerCard({
                     className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-teal-800 dark:text-teal-300 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Volume2 className="w-3 h-3" />
-                    Listen all 4 tones
+                    {isId ? 'Dengar semua 4 nada' : 'Listen all 4 tones'}
                   </button>
                 )}
               </div>
@@ -642,7 +661,9 @@ export function ScriptAssemblerCard({
 
             <div className="space-y-1.5">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
-                Tricky Pinyin Letters (Tap any card to hear)
+                {isId
+                  ? 'Huruf Jebakan Pinyin (Ketuk kartu untuk dengar)'
+                  : 'Tricky Pinyin Letters (Tap any card to hear)'}
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {PINYIN_SOUND_TRAPS.map((item) => (

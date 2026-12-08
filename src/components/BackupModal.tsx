@@ -2,6 +2,7 @@ import { Download, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type {
   AppSettings,
+  GuideLanguage,
   PromptItem,
   QuietSpeakBackup,
   ScriptWordItem,
@@ -12,6 +13,7 @@ import { createBackupPayload, parseBackupPayload } from '../utils/storage';
 interface BackupModalProps {
   isOpen: boolean;
   onClose: () => void;
+  guideLanguage: GuideLanguage;
   settings: AppSettings;
   entries: SpeakingEntry[];
   customPrompts: PromptItem[];
@@ -23,6 +25,7 @@ interface BackupModalProps {
 export function BackupModal({
   isOpen,
   onClose,
+  guideLanguage,
   settings,
   entries,
   customPrompts,
@@ -30,6 +33,7 @@ export function BackupModal({
   familiarWordIds,
   onRestoreBackup,
 }: BackupModalProps) {
+  const isId = guideLanguage === 'id';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -92,10 +96,12 @@ export function BackupModal({
               id="backup-modal-title"
               className="text-base font-semibold text-stone-900 dark:text-stone-100"
             >
-              Local Data & Backup
+              {isId ? 'Data Lokal & Cadangan' : 'Local Data & Backup'}
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              All data stays in your browser&apos;s localStorage. Export anytime as JSON.
+              {isId
+                ? 'Semua data tersimpan di localStorage browser. Ekspor kapan saja sebagai JSON.'
+                : "All data stays in your browser's localStorage. Export anytime as JSON."}
             </p>
           </div>
           <button
@@ -110,10 +116,12 @@ export function BackupModal({
 
         <div className="rounded-xl bg-stone-100/70 dark:bg-stone-950/50 border border-stone-200/80 dark:border-stone-800 p-3.5 text-xs text-stone-600 dark:text-stone-400 space-y-1">
           <div>
-            Saved sessions: <strong className="text-stone-800 dark:text-stone-200">{entries.length}</strong>
+            {isId ? 'Sesi tersimpan:' : 'Saved sessions:'}{' '}
+            <strong className="text-stone-800 dark:text-stone-200">{entries.length}</strong>
           </div>
           <div>
-            Custom prompts: <strong className="text-stone-800 dark:text-stone-200">{customPrompts.length}</strong>
+            {isId ? 'Prompt kustom:' : 'Custom prompts:'}{' '}
+            <strong className="text-stone-800 dark:text-stone-200">{customPrompts.length}</strong>
           </div>
         </div>
 
@@ -124,7 +132,7 @@ export function BackupModal({
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-teal-700 hover:bg-teal-800 text-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            Export JSON
+            {isId ? 'Ekspor JSON' : 'Export JSON'}
           </button>
 
           <button
@@ -133,7 +141,7 @@ export function BackupModal({
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950/60 text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <Upload className="w-4 h-4" />
-            Import JSON
+            {isId ? 'Impor JSON' : 'Import JSON'}
           </button>
           <input
             ref={fileInputRef}

@@ -109,7 +109,11 @@ export function HeaderBar({
           <button
             type="button"
             onClick={onToggleLowEnergy}
-            title="Low-Energy / Cool-Down Mode: 1-sentence & shadowing-only prompts"
+            title={
+              isId
+                ? 'Mode Santai: hanya prompt 1 kalimat & ikuti suara'
+                : 'Low-Energy / Cool-Down Mode: 1-sentence & shadowing-only prompts'
+            }
             className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-colors flex items-center gap-1.5 cursor-pointer ${
               lowEnergyMode
                 ? 'bg-amber-500/15 border-amber-600/30 text-amber-800 dark:text-amber-300 dark:border-amber-400/30'
@@ -117,13 +121,13 @@ export function HeaderBar({
             }`}
           >
             <BatteryLow className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Cool-Down</span>
+            <span className="hidden sm:inline">{isId ? 'Mode Santai' : 'Cool-Down'}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenBackup}
-            title="Backup & Restore (JSON)"
+            title={isId ? 'Cadangkan & Pulihkan (JSON)' : 'Backup & Restore (JSON)'}
             aria-label="Backup and restore JSON"
             className="p-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white/70 dark:bg-stone-900/70 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition-colors cursor-pointer"
           >
@@ -133,7 +137,15 @@ export function HeaderBar({
           <button
             type="button"
             onClick={onToggleTheme}
-            title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            title={
+              theme === 'light'
+                ? isId
+                  ? 'Ubah ke mode gelap'
+                  : 'Switch to dark mode'
+                : isId
+                  ? 'Ubah ke mode terang'
+                  : 'Switch to light mode'
+            }
             aria-label="Toggle color theme"
             className="p-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white/70 dark:bg-stone-900/70 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition-colors cursor-pointer"
           >

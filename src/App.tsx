@@ -266,6 +266,7 @@ export function App() {
           <>
             <LanguageContextBar
               activeLanguage={settings.activeLanguage}
+              guideLanguage={settings.guideLanguage ?? 'id'}
               onSelectLanguage={handleSelectLanguage}
               visibility={settings.scriptVisibility}
               onUpdateVisibility={(next) =>
@@ -302,6 +303,7 @@ export function App() {
 
             <SpeakingTimerPanel
               language={settings.activeLanguage}
+              guideLanguage={settings.guideLanguage ?? 'id'}
               practiceMode={settings.practiceMode}
               onChangePracticeMode={(mode) =>
                 setSettings((prev) => ({ ...prev, practiceMode: mode }))
@@ -327,6 +329,7 @@ export function App() {
           <>
             <LanguageContextBar
               activeLanguage={settings.activeLanguage}
+              guideLanguage={settings.guideLanguage ?? 'id'}
               onSelectLanguage={handleSelectLanguage}
               visibility={settings.scriptVisibility}
               onUpdateVisibility={(next) =>
@@ -357,6 +360,7 @@ export function App() {
 
         {activeTab === 'history' && (
           <ProgressAndHistoryView
+            guideLanguage={settings.guideLanguage ?? 'id'}
             entries={entries}
             onDeleteEntry={(id) =>
               setEntries((prev) => prev.filter((entry) => entry.id !== id))
@@ -366,12 +370,15 @@ export function App() {
       </main>
 
       <footer className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 text-center text-xs text-stone-400 dark:text-stone-500">
-        QuietSpeak · Stored locally in your browser · Speak gently, one fragment at a time
+        {(settings.guideLanguage ?? 'id') === 'id'
+          ? 'QuietSpeak · Tersimpan lokal di browser · Bicara pelan, satu potong pikiran pada satu waktu'
+          : 'QuietSpeak · Stored locally in your browser · Speak gently, one fragment at a time'}
       </footer>
 
       <PostSpeakingLogModal
         key={pendingSession ? `session-${pendingSession.elapsedSeconds}-${pendingSession.draftTranscript.length}` : 'closed'}
         isOpen={pendingSession !== null}
+        guideLanguage={settings.guideLanguage ?? 'id'}
         elapsedSeconds={pendingSession?.elapsedSeconds ?? 0}
         draftTranscript={pendingSession?.draftTranscript ?? ''}
         recordedAudioUrl={pendingSession?.recordedAudioUrl}
@@ -382,6 +389,7 @@ export function App() {
       <BackupModal
         isOpen={isBackupOpen}
         onClose={() => setIsBackupOpen(false)}
+        guideLanguage={settings.guideLanguage ?? 'id'}
         settings={settings}
         entries={entries}
         customPrompts={customPrompts}

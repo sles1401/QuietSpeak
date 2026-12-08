@@ -1,18 +1,22 @@
 import { Calendar, Clock, Feather, MessageSquare, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { FRICTION_LABELS, LANGUAGE_META } from '../types';
-import type { LanguageCode, SpeakingEntry } from '../types';
+import { FRICTION_LABELS, FRICTION_LABELS_ID, LANGUAGE_META } from '../types';
+import type { GuideLanguage, LanguageCode, SpeakingEntry } from '../types';
 import { computePeriodStats, formatDuration } from '../utils/stats';
 
 interface ProgressAndHistoryViewProps {
+  guideLanguage: GuideLanguage;
   entries: SpeakingEntry[];
   onDeleteEntry: (id: string) => void;
 }
 
 export function ProgressAndHistoryView({
+  guideLanguage,
   entries,
   onDeleteEntry,
 }: ProgressAndHistoryViewProps) {
+  const isId = guideLanguage === 'id';
+  const frictionLabels = isId ? FRICTION_LABELS_ID : FRICTION_LABELS;
   const [periodDays, setPeriodDays] = useState<7 | 30>(7);
   const [langFilter, setLangFilter] = useState<LanguageCode | 'all'>('all');
 
@@ -36,10 +40,12 @@ export function ProgressAndHistoryView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
-              Gentle Progress Tracker
+              {isId ? 'Pelacak Progres Santai' : 'Gentle Progress Tracker'}
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              No streaks, no penalties. Resting or taking a cool-down day is always okay.
+              {isId
+                ? 'Tanpa streak, tanpa penalti. Istirahat atau mengambil hari santai selalu boleh.'
+                : 'No streaks, no penalties. Resting or taking a cool-down day is always okay.'}
             </p>
           </div>
 
@@ -53,7 +59,7 @@ export function ProgressAndHistoryView({
                   : 'text-stone-600 dark:text-stone-400'
               }`}
             >
-              Last 7 days
+              {isId ? '7 hari terakhir' : 'Last 7 days'}
             </button>
             <button
               type="button"
@@ -64,7 +70,7 @@ export function ProgressAndHistoryView({
                   : 'text-stone-600 dark:text-stone-400'
               }`}
             >
-              Last 30 days
+              {isId ? '30 hari terakhir' : 'Last 30 days'}
             </button>
           </div>
         </div>
@@ -73,7 +79,7 @@ export function ProgressAndHistoryView({
           <div className="rounded-xl bg-stone-50/90 dark:bg-stone-950/60 border border-stone-200/80 dark:border-stone-800 p-3.5">
             <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
               <MessageSquare className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              Attempts
+              {isId ? 'Sesi Latihan' : 'Attempts'}
             </div>
             <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1 tabular-nums">
               {stats.speakingAttempts}
@@ -83,7 +89,7 @@ export function ProgressAndHistoryView({
           <div className="rounded-xl bg-stone-50/90 dark:bg-stone-950/60 border border-stone-200/80 dark:border-stone-800 p-3.5">
             <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
               <Clock className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              Minutes Spoken
+              {isId ? 'Menit Bicara' : 'Minutes Spoken'}
             </div>
             <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1 tabular-nums">
               {stats.totalMinutes}
@@ -93,7 +99,7 @@ export function ProgressAndHistoryView({
           <div className="rounded-xl bg-stone-50/90 dark:bg-stone-950/60 border border-stone-200/80 dark:border-stone-800 p-3.5">
             <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
               <Calendar className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              Days Showed Up
+              {isId ? 'Hari Hadir' : 'Days Showed Up'}
             </div>
             <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1 tabular-nums">
               {stats.activeDaysCount}
@@ -103,10 +109,18 @@ export function ProgressAndHistoryView({
           <div className="rounded-xl bg-stone-50/90 dark:bg-stone-950/60 border border-stone-200/80 dark:border-stone-800 p-3.5">
             <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
               <Feather className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              Common Friction
+              {isId ? 'Kendala Umum' : 'Common Friction'}
             </div>
             <div className="text-sm font-medium text-stone-900 dark:text-stone-100 mt-1.5 leading-snug">
-              {stats.mostCommonFrictionLabel}
+              {stats.mostCommonFrictionTag
+                ? frictionLabels[stats.mostCommonFrictionTag]
+                : stats.speakingAttempts > 0
+                  ? isId
+                    ? 'Cukup lancar'
+                    : 'Mostly smooth'
+                  : isId
+                    ? 'Belum ada data'
+                    : 'No data yet'}
             </div>
           </div>
         </div>
@@ -116,7 +130,7 @@ export function ProgressAndHistoryView({
       <section className="rounded-2xl border border-stone-200/90 dark:border-stone-800 bg-white/85 dark:bg-stone-900/75 p-5 sm:p-6 shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
-            Session Log
+            {isId ? 'Riwayat Sesi' : 'Session Log'}
           </h2>
 
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -131,7 +145,11 @@ export function ProgressAndHistoryView({
                     : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
                 }`}
               >
-                {code === 'all' ? 'All Languages' : LANGUAGE_META[code].name}
+                {code === 'all'
+                  ? isId
+                    ? 'Semua Bahasa'
+                    : 'All Languages'
+                  : LANGUAGE_META[code].name}
               </button>
             ))}
           </div>
@@ -139,8 +157,9 @@ export function ProgressAndHistoryView({
 
         {filteredEntries.length === 0 ? (
           <div className="rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-8 text-center text-sm text-stone-500 dark:text-stone-400">
-            No sessions logged here yet. Whenever you finish a 1-minute prompt, you can save a
-            quick note—or just practice quietly without logging.
+            {isId
+              ? 'Belum ada sesi tercatat. Setelah selesai latihan 1 menit, kamu bisa simpan catatan singkat—atau cukup latihan tenang tanpa mencatat.'
+              : 'No sessions logged here yet. Whenever you finish a 1-minute prompt, you can save a quick note—or just practice quietly without logging.'}
           </div>
         ) : (
           <div className="space-y-3">
@@ -193,11 +212,11 @@ export function ProgressAndHistoryView({
 
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300">
-                      Friction: {FRICTION_LABELS[entry.frictionTag]}
+                      {isId ? 'Kendala:' : 'Friction:'} {frictionLabels[entry.frictionTag]}
                     </span>
                     {entry.smallWin && (
                       <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300">
-                        Win: {entry.smallWin}
+                        {isId ? 'Capaian:' : 'Win:'} {entry.smallWin}
                       </span>
                     )}
                   </div>
