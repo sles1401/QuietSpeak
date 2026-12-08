@@ -52,6 +52,7 @@ export function App() {
   const [pendingSession, setPendingSession] = useState<{
     elapsedSeconds: number;
     draftTranscript: string;
+    recordedAudioUrl: string | null;
   } | null>(null);
 
   // Sync theme to <html> element
@@ -130,8 +131,19 @@ export function App() {
     setCategoryFilter('all');
   };
 
-  const handleSessionComplete = (elapsedSeconds: number, draftTranscript: string) => {
-    setPendingSession({ elapsedSeconds, draftTranscript });
+  const handleSessionComplete = (
+    elapsedSeconds: number,
+    draftTranscript: string,
+    recordedAudioUrl: string | null
+  ) => {
+    setPendingSession({ elapsedSeconds, draftTranscript, recordedAudioUrl });
+  };
+
+  const closePendingSession = () => {
+    if (pendingSession?.recordedAudioUrl) {
+      URL.revokeObjectURL(pendingSession.recordedAudioUrl);
+    }
+    setPendingSession(null);
   };
 
   const handleSaveEntry = (data: {
@@ -157,7 +169,7 @@ export function App() {
     };
 
     setEntries((prev) => [newEntry, ...prev]);
-    setPendingSession(null);
+    closePendingSession();
   };
 
   const handleRestoreBackup = (backup: QuietSpeakBackup) => {
@@ -227,6 +239,13 @@ export function App() {
             theme: prev.theme === 'light' ? 'dark' : 'light',
           }))
         }
+        guideLanguage={settings.guideLanguage ?? 'id'}
+        onToggleGuideLanguage={() =>
+          setSettings((prev) => ({
+            ...prev,
+            guideLanguage: prev.guideLanguage === 'id' ? 'en' : 'id',
+          }))
+        }
         lowEnergyMode={settings.lowEnergyMode}
         onToggleLowEnergy={handleToggleLowEnergy}
         onOpenBackup={() => setIsBackupOpen(true)}
@@ -251,6 +270,7 @@ export function App() {
             {selectedPrompt && (
               <PromptWorkspace
                 language={settings.activeLanguage}
+                guideLanguage={settings.guideLanguage ?? 'id'}
                 prompts={availablePrompts}
                 selectedPrompt={selectedPrompt}
                 onSelectPrompt={(prompt) => setSelectedPromptId(prompt.id)}
@@ -309,6 +329,7 @@ export function App() {
             />
             <ScriptAndWordLab
               language={settings.activeLanguage}
+              guideLanguage={settings.guideLanguage ?? 'id'}
               items={allScriptWords}
               familiarIds={familiarWordIds}
               onToggleFamiliar={handleToggleFamiliarWord}
@@ -344,8 +365,9 @@ export function App() {
         isOpen={pendingSession !== null}
         elapsedSeconds={pendingSession?.elapsedSeconds ?? 0}
         draftTranscript={pendingSession?.draftTranscript ?? ''}
+        recordedAudioUrl={pendingSession?.recordedAudioUrl}
         onSave={handleSaveEntry}
-        onSkip={() => setPendingSession(null)}
+        onSkip={closePendingSession}
       />
 
       <BackupModal

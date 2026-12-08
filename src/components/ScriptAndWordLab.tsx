@@ -12,16 +12,19 @@ import {
 import { useMemo, useState } from 'react';
 import { LANGUAGE_META } from '../types';
 import type {
+  GuideLanguage,
   LanguageCode,
   ScriptVisibilitySettings,
   ScriptWordItem,
   ScriptWordKind,
+  WordTopic,
 } from '../types';
 import { isTtsSupported, speakText } from '../utils/speech';
 import { ScriptAssemblerCard } from './ScriptAssemblerCard';
 
 interface ScriptAndWordLabProps {
   language: LanguageCode;
+  guideLanguage: GuideLanguage;
   items: ScriptWordItem[];
   familiarIds: string[];
   onToggleFamiliar: (id: string) => void;
@@ -34,8 +37,20 @@ interface ScriptAndWordLabProps {
 
 type LabFilter = 'all' | 'character' | 'word' | 'familiar';
 
+const TOPIC_LABELS: Record<WordTopic | 'all', { en: string; id: string }> = {
+  all: { en: 'All Topics', id: 'Semua Topik' },
+  basics: { en: 'Basics', id: 'Dasar' },
+  intro: { en: 'Intro', id: 'Perkenalan' },
+  numbers: { en: 'Numbers & Days', id: 'Angka & Hari' },
+  family: { en: 'Family', id: 'Keluarga' },
+  'work-places': { en: 'Work & Places', id: 'Kerja & Tempat' },
+  'routine-time': { en: 'Routine & Time', id: 'Waktu & Rutinitas' },
+  daily: { en: 'Daily & Feelings', id: 'Sehari-hari' },
+};
+
 export function ScriptAndWordLab({
   language,
+  guideLanguage,
   items,
   familiarIds,
   onToggleFamiliar,
@@ -45,7 +60,9 @@ export function ScriptAndWordLab({
   visibility,
   speechRate,
 }: ScriptAndWordLabProps) {
+  const isId = guideLanguage === 'id';
   const [filter, setFilter] = useState<LabFilter>('all');
+  const [topicFilter, setTopicFilter] = useState<WordTopic | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -69,20 +86,39 @@ export function ScriptAndWordLab({
     [items, language]
   );
 
+  const availableTopics = useMemo(() => {
+    const present = new Set<WordTopic>();
+    languageItems.forEach((item) => {
+      if (item.topic) present.add(item.topic);
+    });
+    const ordered: WordTopic[] = [
+      'basics',
+      'intro',
+      'numbers',
+      'family',
+      'work-places',
+      'routine-time',
+      'daily',
+    ];
+    return ['all' as const, ...ordered.filter((t) => present.has(t))];
+  }, [languageItems]);
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return languageItems.filter((item) => {
       if (filter === 'character' && item.kind !== 'character') return false;
       if (filter === 'word' && item.kind !== 'word') return false;
       if (filter === 'familiar' && !familiarSet.has(item.id)) return false;
+      if (topicFilter !== 'all' && item.topic !== topicFilter) return false;
       if (!q) return true;
       return (
         item.text.toLowerCase().includes(q) ||
         (item.romanization?.toLowerCase().includes(q) ?? false) ||
-        item.meaning.toLowerCase().includes(q)
+        item.meaning.toLowerCase().includes(q) ||
+        (item.meaningId?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [languageItems, filter, searchQuery, familiarSet]);
+  }, [languageItems, filter, topicFilter, searchQuery, familiarSet]);
 
   const familiarCount = useMemo(
     () => languageItems.filter((item) => familiarSet.has(item.id)).length,
@@ -329,6 +365,26 @@ export function ScriptAndWordLab({
         </div>
       </div>
 
+      {/* Topic Filter Pills */}
+      {availableTopics.length > 2 && (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {availableTopics.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTopicFilter(t)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                topicFilter === t
+                  ? 'bg-teal-700/15 dark:bg-teal-400/15 border-teal-700/30 dark:border-teal-400/30 text-teal-900 dark:text-teal-200'
+                  : 'bg-stone-50 dark:bg-stone-900/50 border-stone-200/80 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+              }`}
+            >
+              {TOPIC_LABELS[t][guideLanguage]}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Cards Grid */}
       {filteredItems.length === 0 ? (
         <div className="rounded-xl border border-dashed border-stone-200 dark:border-stone-800 p-8 text-center text-sm text-stone-500 dark:text-stone-400">
@@ -407,7 +463,7 @@ export function ScriptAndWordLab({
 
                   {visibility.showTranslation && (
                     <p className="text-sm text-stone-700 dark:text-stone-300">
-                      {item.meaning}
+                      {isId ? (item.meaningId ?? item.meaning) : item.meaning}
                     </p>
                   )}
 

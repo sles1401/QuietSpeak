@@ -1,6 +1,6 @@
-import type { ScriptWordItem } from '../types';
+import type { ScriptWordItem, WordTopic } from '../types';
 
-export const BUILTIN_SCRIPT_WORDS: ScriptWordItem[] = [
+const RAW_SCRIPT_WORDS: ScriptWordItem[] = [
   // ========================
   // MANDARIN CHARACTERS (汉字)
   // ========================
@@ -1396,3 +1396,122 @@ export const BUILTIN_SCRIPT_WORDS: ScriptWordItem[] = [
     note: '"Wind" rhymes with "mind" here.',
   },
 ];
+
+const TOPIC_AND_ID_MAP: Record<string, { topic: WordTopic; meaningId?: string }> = {
+  // Mandarin Characters
+  'zh-char-wo': { topic: 'intro', meaningId: 'aku / saya' },
+  'zh-char-ni': { topic: 'intro', meaningId: 'kamu' },
+  'zh-char-hao': { topic: 'basics', meaningId: 'baik / bagus' },
+  'zh-char-jin': { topic: 'routine-time', meaningId: 'sekarang / hari ini' },
+  'zh-char-tian': { topic: 'routine-time', meaningId: 'hari / langit' },
+  'zh-char-lei': { topic: 'daily', meaningId: 'capek / lelah' },
+  'zh-char-shui': { topic: 'daily', meaningId: 'air' },
+  'zh-char-shuo': { topic: 'basics', meaningId: 'bicara / berkata' },
+  'zh-char-ting': { topic: 'basics', meaningId: 'dengar / mendengarkan' },
+  'zh-char-kan': { topic: 'basics', meaningId: 'lihat / membaca' },
+  'zh-char-qu': { topic: 'basics', meaningId: 'pergi' },
+  'zh-char-lai': { topic: 'basics', meaningId: 'datang' },
+  'zh-char-man': { topic: 'basics', meaningId: 'pelan / lambat' },
+  'zh-char-xiang': { topic: 'daily', meaningId: 'ingin / berpikir' },
+  'zh-char-you': { topic: 'basics', meaningId: 'ada / punya' },
+  'zh-char-zai': { topic: 'work-places', meaningId: 'di / sedang berada di' },
+  // Mandarin Words
+  'zh-word-jintian': { topic: 'routine-time', meaningId: 'hari ini' },
+  'zh-word-xianzai': { topic: 'routine-time', meaningId: 'sekarang' },
+  'zh-word-zaoshang': { topic: 'routine-time', meaningId: 'pagi' },
+  'zh-word-wanshang': { topic: 'routine-time', meaningId: 'malam' },
+  'zh-word-meiguanxi': { topic: 'daily', meaningId: 'tidak apa-apa' },
+  'zh-word-xiuxi': { topic: 'routine-time', meaningId: 'istirahat' },
+  'zh-word-youdian': { topic: 'daily', meaningId: 'sedikit / agak' },
+  'zh-word-yidiandian': { topic: 'daily', meaningId: 'sedikit demi sedikit' },
+  'zh-word-manman': { topic: 'daily', meaningId: 'pelan-pelan' },
+  'zh-word-juede': { topic: 'daily', meaningId: 'merasa / menurutku' },
+  'zh-word-xihuan': { topic: 'daily', meaningId: 'suka' },
+  'zh-word-shufu': { topic: 'daily', meaningId: 'nyaman' },
+  'zh-word-kaixin': { topic: 'daily', meaningId: 'senang / gembira' },
+  'zh-word-jinzhang': { topic: 'daily', meaningId: 'gugup / tegang' },
+  'zh-word-yinwei': { topic: 'basics', meaningId: 'karena... jadi...' },
+  'zh-word-danshi': { topic: 'basics', meaningId: 'tetapi / namun' },
+  'zh-word-sanbu': { topic: 'routine-time', meaningId: 'jalan-jalan santai' },
+  'zh-word-pengyou': { topic: 'family', meaningId: 'teman' },
+  // User study notes Lessons 1–7
+  'zh-note-nihao': { topic: 'intro' },
+  'zh-note-shenme': { topic: 'intro' },
+  'zh-note-jiao': { topic: 'intro' },
+  'zh-note-mingzi': { topic: 'intro' },
+  'zh-note-gaoxing': { topic: 'intro' },
+  'zh-note-renshi': { topic: 'intro' },
+  'zh-note-xuesheng': { topic: 'intro' },
+  'zh-note-keyi': { topic: 'intro' },
+  'zh-note-nin': { topic: 'intro' },
+  'zh-note-numbers': { topic: 'numbers' },
+  'zh-note-sui': { topic: 'numbers' },
+  'zh-note-women': { topic: 'intro' },
+  'zh-note-baba-mama': { topic: 'family' },
+  'zh-note-siblings': { topic: 'family' },
+  'zh-note-jia': { topic: 'family' },
+  'zh-note-gongzuo': { topic: 'work-places' },
+  'zh-note-yisheng': { topic: 'work-places' },
+  'zh-note-laoshi': { topic: 'work-places' },
+  'zh-note-fuwuyuan': { topic: 'work-places' },
+  'zh-note-nali': { topic: 'work-places' },
+  'zh-note-xuexiao': { topic: 'work-places' },
+  'zh-note-shangdian': { topic: 'work-places' },
+  'zh-note-tushuguan': { topic: 'work-places' },
+  'zh-note-qingwen': { topic: 'work-places' },
+  'zh-note-qichuang': { topic: 'routine-time' },
+  'zh-note-shangban': { topic: 'routine-time' },
+  'zh-note-yihou-yiqian': { topic: 'routine-time' },
+  'zh-note-chifan-hecha': { topic: 'routine-time' },
+  'zh-note-xuexi-zuoye': { topic: 'routine-time' },
+  'zh-note-days': { topic: 'numbers' },
+  'zh-note-time-days': { topic: 'routine-time' },
+  'zh-note-ranhou': { topic: 'basics' },
+  'zh-note-dianying-pingguo': { topic: 'daily' },
+  // Korean Words
+  'ko-word-annyeong': { topic: 'intro', meaningId: 'halo (sopan)' },
+  'ko-word-gamsa': { topic: 'intro', meaningId: 'terima kasih (sopan)' },
+  'ko-word-oneul': { topic: 'routine-time', meaningId: 'hari ini' },
+  'ko-word-jigeum': { topic: 'routine-time', meaningId: 'sekarang' },
+  'ko-word-naeil': { topic: 'routine-time', meaningId: 'besok' },
+  'ko-word-eoje': { topic: 'routine-time', meaningId: 'kemarin' },
+  'ko-word-gwaenchana': { topic: 'daily', meaningId: 'tidak apa-apa / baik-baik saja' },
+  'ko-word-cheoncheonhi': { topic: 'daily', meaningId: 'pelan-pelan' },
+  'ko-word-jamkkan': { topic: 'routine-time', meaningId: 'sebentar' },
+  'ko-word-jogeum': { topic: 'daily', meaningId: 'sedikit' },
+  'ko-word-maeum': { topic: 'daily', meaningId: 'hati / pikiran / perasaan' },
+  'ko-word-pyeonhaeyo': { topic: 'daily', meaningId: 'nyaman / tenang' },
+  'ko-word-joayo': { topic: 'daily', meaningId: 'bagus / suka' },
+  'ko-word-sanchaek': { topic: 'routine-time', meaningId: 'jalan santai' },
+  'ko-word-eumak': { topic: 'daily', meaningId: 'musik' },
+  'ko-word-chingu': { topic: 'family', meaningId: 'teman' },
+  'ko-word-algesseoyo': { topic: 'intro', meaningId: 'saya mengerti / paham' },
+  'ko-word-himdeureoyo': { topic: 'daily', meaningId: 'capek / berat' },
+  // English Words
+  'en-word-unwind': { topic: 'daily', meaningId: 'bersantai melepas lelah' },
+  'en-word-mostly': { topic: 'basics', meaningId: 'sebagian besar / umumnya' },
+  'en-word-notice': { topic: 'basics', meaningId: 'menyadari / memperhatikan' },
+  'en-word-meanwhile': { topic: 'basics', meaningId: 'sementara itu' },
+  'en-word-honestly': { topic: 'intro', meaningId: 'jujur saja' },
+  'en-word-actually': { topic: 'basics', meaningId: 'sebenarnya' },
+  'en-word-lately': { topic: 'routine-time', meaningId: 'akhir-akhir ini' },
+  'en-word-eventually': { topic: 'routine-time', meaningId: 'pada akhirnya' },
+  'en-word-overwhelmed': { topic: 'daily', meaningId: 'kewalahan / terlalu penuh' },
+  'en-word-steady': { topic: 'daily', meaningId: 'tenang / stabil' },
+  'en-word-settle-in': { topic: 'daily', meaningId: 'mulai merasa nyaman' },
+  'en-word-take-a-breath': { topic: 'daily', meaningId: 'tarik napas sejenak' },
+  'en-word-piece-by-piece': { topic: 'daily', meaningId: 'sedikit demi sedikit' },
+  'en-word-pace': { topic: 'daily', meaningId: 'dengan tempo sendiri' },
+  'en-word-figure-out': { topic: 'basics', meaningId: 'mencari tahu / memahami pelan-pelan' },
+  'en-word-wind-down': { topic: 'routine-time', meaningId: 'bersantai sebelum tidur' },
+};
+
+export const BUILTIN_SCRIPT_WORDS: ScriptWordItem[] = RAW_SCRIPT_WORDS.map((item) => {
+  const meta = TOPIC_AND_ID_MAP[item.id];
+  const fallbackTopic: WordTopic = item.kind === 'character' ? 'basics' : 'daily';
+  return {
+    ...item,
+    topic: meta?.topic ?? item.topic ?? fallbackTopic,
+    meaningId: meta?.meaningId ?? item.meaningId,
+  };
+});

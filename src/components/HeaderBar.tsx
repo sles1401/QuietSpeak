@@ -1,10 +1,13 @@
 import { BatteryLow, BookOpen, Database, History, Mic, Moon, Sun } from 'lucide-react';
+import type { GuideLanguage } from '../types';
 
 interface HeaderBarProps {
   activeTab: 'practice' | 'lab' | 'history';
   onTabChange: (tab: 'practice' | 'lab' | 'history') => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  guideLanguage: GuideLanguage;
+  onToggleGuideLanguage: () => void;
   lowEnergyMode: boolean;
   onToggleLowEnergy: () => void;
   onOpenBackup: () => void;
@@ -16,11 +19,14 @@ export function HeaderBar({
   onTabChange,
   theme,
   onToggleTheme,
+  guideLanguage,
+  onToggleGuideLanguage,
   lowEnergyMode,
   onToggleLowEnergy,
   onOpenBackup,
   entryCount,
 }: HeaderBarProps) {
+  const isId = guideLanguage === 'id';
   return (
     <header className="border-b border-stone-200/80 dark:border-stone-800/80 bg-[#f7f6f2]/90 dark:bg-[#141716]/90 backdrop-blur-md sticky top-0 z-30">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -33,7 +39,9 @@ export function HeaderBar({
               QuietSpeak
             </h1>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-              Quiet, low-friction output over perfection
+              {isId
+                ? 'Latihan bicara pelan & tenang, tanpa tuntutan sempurna'
+                : 'Quiet, low-friction output over perfection'}
             </p>
           </div>
         </div>
@@ -53,7 +61,7 @@ export function HeaderBar({
               }`}
             >
               <Mic className="w-3.5 h-3.5" />
-              Practice
+              {isId ? 'Latihan' : 'Practice'}
             </button>
             <button
               type="button"
@@ -65,8 +73,10 @@ export function HeaderBar({
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Script &amp; Words</span>
-              <span className="sm:hidden">Words</span>
+              <span className="hidden sm:inline">
+                {isId ? 'Huruf & Kata' : 'Script & Words'}
+              </span>
+              <span className="sm:hidden">{isId ? 'Kata' : 'Words'}</span>
             </button>
             <button
               type="button"
@@ -78,7 +88,7 @@ export function HeaderBar({
               }`}
             >
               <History className="w-3.5 h-3.5" />
-              Progress
+              {isId ? 'Progres' : 'Progress'}
               {entryCount > 0 && (
                 <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300">
                   {entryCount}
@@ -86,6 +96,15 @@ export function HeaderBar({
               )}
             </button>
           </nav>
+
+          <button
+            type="button"
+            onClick={onToggleGuideLanguage}
+            title="Switch guide language (Indonesian / English)"
+            className="px-2 py-1.5 rounded-xl text-xs font-semibold border border-stone-200 dark:border-stone-800 bg-white/70 dark:bg-stone-900/70 text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors cursor-pointer"
+          >
+            {guideLanguage.toUpperCase()}
+          </button>
 
           <button
             type="button"

@@ -28,7 +28,11 @@ interface SpeakingTimerPanelProps {
   noCorrectionZone: boolean;
   onToggleNoCorrectionZone: () => void;
   lowEnergyMode: boolean;
-  onSessionComplete: (elapsedSeconds: number, draftTranscript: string) => void;
+  onSessionComplete: (
+    elapsedSeconds: number,
+    draftTranscript: string,
+    recordedAudioUrl: string | null
+  ) => void;
 }
 
 const DURATION_PRESETS = [
@@ -50,13 +54,22 @@ export function SpeakingTimerPanel({
   onSessionComplete,
 }: SpeakingTimerPanelProps) {
   const sttSupported = isSttSupported();
+  const recorderSupported =
+    typeof window !== 'undefined' &&
+    typeof MediaRecorder !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia;
+
   const [captureMicEnabled, setCaptureMicEnabled] = useState(false);
+  const [recordAudioEnabled, setRecordAudioEnabled] = useState(false);
   const [micStatus, setMicStatus] = useState<'off' | 'listening' | 'blocked' | 'unsupported'>(
     sttSupported ? 'off' : 'unsupported'
   );
   const [draftTranscript, setDraftTranscript] = useState('');
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const draftRef = useRef('');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     draftRef.current = draftTranscript;
@@ -122,12 +135,65 @@ export function SpeakingTimerPanel({
     }
   }, [language]);
 
+  const stopAudioRecorder = useCallback((): Promise<string | null> => {
+    return new Promise((resolve) => {
+      const recorder = mediaRecorderRef.current;
+      if (!recorder || recorder.state === 'inactive') {
+        if (mediaStreamRef.current) {
+          mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+          mediaStreamRef.current = null;
+        }
+        resolve(null);
+        return;
+      }
+
+      recorder.onstop = () => {
+        const blob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+        audioChunksRef.current = [];
+        mediaRecorderRef.current = null;
+        if (mediaStreamRef.current) {
+          mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+          mediaStreamRef.current = null;
+        }
+        resolve(blob.size > 0 ? URL.createObjectURL(blob) : null);
+      };
+
+      try {
+        recorder.stop();
+      } catch {
+        resolve(null);
+      }
+    });
+  }, []);
+
+  const startAudioRecorder = useCallback(async () => {
+    if (!recorderSupported) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
+        }
+      };
+      recorder.start();
+      mediaRecorderRef.current = recorder;
+    } catch {
+      setMicStatus('blocked');
+    }
+  }, [recorderSupported]);
+
   const handleTimerComplete = useCallback(
-    (elapsed: number) => {
+    async (elapsed: number) => {
       stopRecognition();
-      onSessionComplete(elapsed, draftRef.current);
+      const audioUrl = await stopAudioRecorder();
+      onSessionComplete(elapsed, draftRef.current, audioUrl);
     },
-    [onSessionComplete, stopRecognition]
+    [onSessionComplete, stopAudioRecorder, stopRecognition]
   );
 
   const {
@@ -145,12 +211,13 @@ export function SpeakingTimerPanel({
     onComplete: handleTimerComplete,
   });
 
-  // Clean up speech recognition on unmount
+  // Clean up speech recognition & audio recorder on unmount
   useEffect(() => {
     return () => {
       stopRecognition();
+      void stopAudioRecorder();
     };
-  }, [stopRecognition]);
+  }, [stopAudioRecorder, stopRecognition]);
 
   const handleStart = () => {
     setDraftTranscript('');
@@ -159,11 +226,17 @@ export function SpeakingTimerPanel({
     if (captureMicEnabled && sttSupported) {
       startRecognition();
     }
+    if (recordAudioEnabled && recorderSupported) {
+      void startAudioRecorder();
+    }
   };
 
   const handlePause = () => {
     pause();
     stopRecognition();
+    if (mediaRecorderRef.current?.state === 'recording') {
+      mediaRecorderRef.current.pause();
+    }
   };
 
   const handleResume = () => {
@@ -171,10 +244,14 @@ export function SpeakingTimerPanel({
     if (captureMicEnabled && sttSupported) {
       startRecognition();
     }
+    if (mediaRecorderRef.current?.state === 'paused') {
+      mediaRecorderRef.current.resume();
+    }
   };
 
   const handleReset = () => {
     stopRecognition();
+    void stopAudioRecorder();
     setDraftTranscript('');
     draftRef.current = '';
     reset();
@@ -184,7 +261,9 @@ export function SpeakingTimerPanel({
     ? 'Cool-Down'
     : practiceMode === 'shadowing'
       ? 'Shadowing'
-      : 'Speaking';
+      : practiceMode === 'dialogue'
+        ? 'Dialogue'
+        : 'Speaking';
 
   return (
     <section className="rounded-2xl border border-stone-200/90 dark:border-stone-800 bg-white/85 dark:bg-stone-900/75 p-5 sm:p-6 shadow-2xs space-y-5">
@@ -214,6 +293,18 @@ export function SpeakingTimerPanel({
             }`}
           >
             Shadowing
+          </button>
+          <button
+            type="button"
+            disabled={status === 'running'}
+            onClick={() => onChangePracticeMode('dialogue')}
+            className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+              practiceMode === 'dialogue'
+                ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-2xs'
+                : 'text-stone-600 dark:text-stone-400'
+            }`}
+          >
+            Dialogue
           </button>
         </div>
 
@@ -371,7 +462,23 @@ export function SpeakingTimerPanel({
           </span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {recorderSupported && (
+            <button
+              type="button"
+              disabled={status === 'running'}
+              onClick={() => setRecordAudioEnabled((prev) => !prev)}
+              className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+                recordAudioEnabled
+                  ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300'
+                  : 'bg-stone-50 dark:bg-stone-800/50 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-400'
+              }`}
+            >
+              <Mic className="w-3.5 h-3.5" />
+              {recordAudioEnabled ? 'Record Voice: ON' : 'Record Voice: OFF'}
+            </button>
+          )}
+
           <button
             type="button"
             disabled={!sttSupported}

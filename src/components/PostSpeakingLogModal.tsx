@@ -8,6 +8,7 @@ interface PostSpeakingLogModalProps {
   isOpen: boolean;
   elapsedSeconds: number;
   draftTranscript: string;
+  recordedAudioUrl?: string | null;
   onSave: (data: {
     frictionTag: FrictionTag;
     smallWin: string;
@@ -29,6 +30,7 @@ export function PostSpeakingLogModal({
   isOpen,
   elapsedSeconds,
   draftTranscript,
+  recordedAudioUrl,
   onSave,
   onSkip,
 }: PostSpeakingLogModalProps) {
@@ -130,6 +132,16 @@ export function PostSpeakingLogModal({
               className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-stone-950/60 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
             />
           </div>
+
+          {/* Self-Recording Playback (only revealed after session ends) */}
+          {recordedAudioUrl && (
+            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-950/60 p-3 space-y-1.5">
+              <span className="block text-xs font-medium text-stone-600 dark:text-stone-300">
+                Your Voice Playback (local only — listen back calmly)
+              </span>
+              <audio controls src={recordedAudioUrl} className="w-full h-9" />
+            </div>
+          )}
 
           {/* Revealed Draft (if captured during No-Correction Zone) */}
           {draftTranscript && (

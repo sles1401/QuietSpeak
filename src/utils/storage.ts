@@ -16,6 +16,7 @@ const STORAGE_KEYS = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
+  guideLanguage: 'id',
   activeLanguage: 'en',
   practiceMode: 'speaking',
   timerDurationSeconds: 60,

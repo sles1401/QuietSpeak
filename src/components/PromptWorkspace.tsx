@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 import { LANGUAGE_META } from '../types';
 import type {
+  GuideLanguage,
   LanguageCode,
   PromptCategory,
   PromptItem,
@@ -21,6 +22,7 @@ import { isTtsSupported, speakText, stopSpeaking } from '../utils/speech';
 
 interface PromptWorkspaceProps {
   language: LanguageCode;
+  guideLanguage: GuideLanguage;
   prompts: PromptItem[];
   selectedPrompt: PromptItem;
   onSelectPrompt: (prompt: PromptItem) => void;
@@ -34,15 +36,17 @@ interface PromptWorkspaceProps {
   onChangeCategoryFilter: (cat: PromptCategory | 'all') => void;
 }
 
-const CATEGORY_LABELS: Record<PromptCategory | 'all', string> = {
-  all: 'All',
-  'quick-starter': '1-Phrase Starter',
-  'micro-monologue': 'Micro-Monologue',
-  shadowing: 'Shadowing',
+const CATEGORY_LABELS: Record<PromptCategory | 'all', { en: string; id: string }> = {
+  all: { en: 'All', id: 'Semua' },
+  'quick-starter': { en: '1-Phrase Starter', id: '1 Kalimat' },
+  'micro-monologue': { en: 'Micro-Monologue', id: 'Monolog Singkat' },
+  shadowing: { en: 'Shadowing', id: 'Ikuti Suara' },
+  dialogue: { en: 'Mini-Dialogue', id: 'Dialog A-B' },
 };
 
 export function PromptWorkspace({
   language,
+  guideLanguage,
   prompts,
   selectedPrompt,
   onSelectPrompt,
@@ -55,6 +59,7 @@ export function PromptWorkspace({
   categoryFilter,
   onChangeCategoryFilter,
 }: PromptWorkspaceProps) {
+  const isId = guideLanguage === 'id';
   const [showFragments, setShowFragments] = useState(true);
   const [activeFragmentIdx, setActiveFragmentIdx] = useState<number | null>(0);
   const [isSpeakingAudio, setIsSpeakingAudio] = useState(false);
@@ -147,7 +152,7 @@ export function PromptWorkspace({
 
   const categoriesToShow: Array<PromptCategory | 'all'> = lowEnergyMode
     ? ['all', 'quick-starter', 'shadowing']
-    : ['all', 'quick-starter', 'micro-monologue', 'shadowing'];
+    : ['all', 'quick-starter', 'micro-monologue', 'dialogue', 'shadowing'];
 
   return (
     <section className="rounded-2xl border border-stone-200/90 dark:border-stone-800 bg-white/85 dark:bg-stone-900/75 p-5 sm:p-6 shadow-2xs space-y-5">
@@ -175,7 +180,7 @@ export function PromptWorkspace({
                   : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
-              {CATEGORY_LABELS[cat]}
+              {CATEGORY_LABELS[cat][guideLanguage]}
             </button>
           ))}
         </div>
@@ -318,10 +323,10 @@ export function PromptWorkspace({
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <span className="inline-block text-[11px] font-medium uppercase tracking-wider text-teal-700 dark:text-teal-400">
-              {CATEGORY_LABELS[selectedPrompt.category]}
+              {CATEGORY_LABELS[selectedPrompt.category][guideLanguage]}
             </span>
             <h2 className="text-sm font-medium text-stone-500 dark:text-stone-400">
-              {selectedPrompt.title}
+              {isId ? (selectedPrompt.titleId ?? selectedPrompt.title) : selectedPrompt.title}
             </h2>
           </div>
 
@@ -381,16 +386,70 @@ export function PromptWorkspace({
           </p>
         )}
 
-        {visibility.showTranslation && selectedPrompt.translation && (
+        {visibility.showTranslation && (selectedPrompt.translationId || selectedPrompt.translation) && (
           <p className="text-sm text-stone-600 dark:text-stone-400">
-            {selectedPrompt.translation}
+            {isId
+              ? (selectedPrompt.translationId ?? selectedPrompt.translation)
+              : selectedPrompt.translation}
           </p>
         )}
 
-        {visibility.showScriptTip && selectedPrompt.scriptNote && (
+        {selectedPrompt.dialogueLines && selectedPrompt.dialogueLines.length > 0 && (
+          <div className="pt-2 space-y-2">
+            {selectedPrompt.dialogueLines.map((line, i) => (
+              <div
+                key={`dlg-${i}`}
+                className={`rounded-xl p-3 border text-sm ${
+                  line.speaker === 'A'
+                    ? 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800'
+                    : 'bg-teal-50/60 dark:bg-teal-950/30 border-teal-600/25 dark:border-teal-400/25'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                    {line.speaker === 'A'
+                      ? isId
+                        ? 'A · Dengarkan Pertanyaan'
+                        : 'A · Listen'
+                      : isId
+                        ? 'B · Giliranmu Menjawab'
+                        : 'B · Your Reply'}
+                  </span>
+                  {ttsAvailable && (
+                    <button
+                      type="button"
+                      onClick={() => handleListen(line.text)}
+                      className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Volume2 className="w-3 h-3" />
+                      {isId ? 'Dengar' : 'Listen'}
+                    </button>
+                  )}
+                </div>
+                <p className="font-medium text-stone-900 dark:text-stone-100">{line.text}</p>
+                {visibility.showRomanization && line.romanization && (
+                  <p className="text-xs text-teal-800 dark:text-teal-300/90 mt-0.5">
+                    {line.romanization}
+                  </p>
+                )}
+                {visibility.showTranslation && (line.translationId || line.translation) && (
+                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                    {isId ? (line.translationId ?? line.translation) : line.translation}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {visibility.showScriptTip && (selectedPrompt.scriptNoteId || selectedPrompt.scriptNote) && (
           <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 flex items-start gap-2 text-xs text-stone-500 dark:text-stone-400">
             <Sparkles className="w-3.5 h-3.5 mt-0.5 shrink-0 text-teal-600 dark:text-teal-400" />
-            <span>{selectedPrompt.scriptNote}</span>
+            <span>
+              {isId
+                ? (selectedPrompt.scriptNoteId ?? selectedPrompt.scriptNote)
+                : selectedPrompt.scriptNote}
+            </span>
           </div>
         )}
 
