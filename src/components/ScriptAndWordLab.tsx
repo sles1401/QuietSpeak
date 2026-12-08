@@ -18,6 +18,7 @@ import type {
   ScriptWordKind,
 } from '../types';
 import { isTtsSupported, speakText } from '../utils/speech';
+import { ScriptAssemblerCard } from './ScriptAssemblerCard';
 
 interface ScriptAndWordLabProps {
   language: LanguageCode;
@@ -88,6 +89,16 @@ export function ScriptAndWordLab({
     [languageItems, familiarSet]
   );
 
+  const charCount = useMemo(
+    () => languageItems.filter((item) => item.kind === 'character').length,
+    [languageItems]
+  );
+
+  const wordCount = useMemo(
+    () => languageItems.filter((item) => item.kind === 'word').length,
+    [languageItems]
+  );
+
   const handleSaveCustom = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newText.trim() || !newMeaning.trim()) return;
@@ -116,16 +127,19 @@ export function ScriptAndWordLab({
   const filterTabs: Array<{ id: LabFilter; label: string }> =
     language === 'en'
       ? [
-          { id: 'all', label: 'All Words' },
+          { id: 'all', label: `All Words (${languageItems.length})` },
           { id: 'familiar', label: `Familiar (${familiarCount})` },
         ]
       : [
-          { id: 'all', label: 'All' },
+          { id: 'all', label: `All (${languageItems.length})` },
           {
             id: 'character',
-            label: language === 'zh' ? 'Characters (汉字)' : 'Hangul (자모)',
+            label:
+              language === 'zh'
+                ? `Characters 汉字 (${charCount})`
+                : `Hangul 자모 (${charCount})`,
           },
-          { id: 'word', label: 'Words' },
+          { id: 'word', label: `Words (${wordCount})` },
           { id: 'familiar', label: `Familiar (${familiarCount})` },
         ];
 
@@ -266,6 +280,12 @@ export function ScriptAndWordLab({
       )}
 
       {/* Filter & Search Bar */}
+      <ScriptAssemblerCard
+        language={language}
+        speechRate={speechRate}
+        onAudioError={(reason) => setAudioNotice(reason)}
+      />
+
       {audioNotice && (
         <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3.5 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
           <span>{audioNotice}</span>

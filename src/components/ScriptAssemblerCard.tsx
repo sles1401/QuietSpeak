@@ -1,0 +1,420 @@
+import { ChevronDown, ChevronUp, Puzzle, Volume2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import type { LanguageCode } from '../types';
+import { isTtsSupported, speakText } from '../utils/speech';
+
+interface ScriptAssemblerCardProps {
+  language: LanguageCode;
+  speechRate: number;
+  onAudioError?: (reason: string) => void;
+}
+
+// Standard Unicode Hangul Jamo tables
+const CHO_LIST = [
+  { jamo: 'ㄱ', rom: 'g', idx: 0 },
+  { jamo: 'ㄴ', rom: 'n', idx: 2 },
+  { jamo: 'ㄷ', rom: 'd', idx: 3 },
+  { jamo: 'ㄹ', rom: 'r', idx: 5 },
+  { jamo: 'ㅁ', rom: 'm', idx: 6 },
+  { jamo: 'ㅂ', rom: 'b', idx: 7 },
+  { jamo: 'ㅅ', rom: 's', idx: 9 },
+  { jamo: 'ㅇ', rom: '', idx: 11 },
+  { jamo: 'ㅈ', rom: 'j', idx: 12 },
+  { jamo: 'ㅎ', rom: 'h', idx: 18 },
+] as const;
+
+const JUNG_LIST = [
+  { jamo: 'ㅏ', rom: 'a', idx: 0, layout: 'side' },
+  { jamo: 'ㅐ', rom: 'ae', idx: 1, layout: 'side' },
+  { jamo: 'ㅓ', rom: 'eo', idx: 4, layout: 'side' },
+  { jamo: 'ㅔ', rom: 'e', idx: 5, layout: 'side' },
+  { jamo: 'ㅗ', rom: 'o', idx: 8, layout: 'stack' },
+  { jamo: 'ㅜ', rom: 'u', idx: 13, layout: 'stack' },
+  { jamo: 'ㅡ', rom: 'eu', idx: 18, layout: 'stack' },
+  { jamo: 'ㅣ', rom: 'i', idx: 20, layout: 'side' },
+] as const;
+
+const JONG_LIST = [
+  { jamo: '—', label: 'None', rom: '', idx: 0 },
+  { jamo: 'ㄱ', label: 'ㄱ', rom: 'k', idx: 1 },
+  { jamo: 'ㄴ', label: 'ㄴ', rom: 'n', idx: 4 },
+  { jamo: 'ㄹ', label: 'ㄹ', rom: 'l', idx: 8 },
+  { jamo: 'ㅁ', label: 'ㅁ', rom: 'm', idx: 16 },
+  { jamo: 'ㅂ', label: 'ㅂ', rom: 'p', idx: 17 },
+  { jamo: 'ㅇ', label: 'ㅇ', rom: 'ng', idx: 21 },
+] as const;
+
+// Mandarin Pinyin Builder tables
+const PINYIN_INITIALS = ['', 'm', 'n', 'h', 'l', 'b', 'p', 'g', 'k', 'sh', 'zh', 'x', 'j'] as const;
+const PINYIN_FINALS = ['a', 'o', 'e', 'i', 'u', 'ai', 'ao', 'an', 'ang', 'ou'] as const;
+const TONE_MARKS: Record<string, [string, string, string, string]> = {
+  a: ['ā', 'á', 'ǎ', 'à'],
+  o: ['ō', 'ó', 'ǒ', 'ò'],
+  e: ['ē', 'é', 'ě', 'è'],
+  i: ['ī', 'í', 'ǐ', 'ì'],
+  u: ['ū', 'ú', 'ǔ', 'ù'],
+};
+const TONE_DESC: Record<1 | 2 | 3 | 4, string> = {
+  1: '1st tone (ˉ): high & flat',
+  2: '2nd tone (ˊ): rising like a question',
+  3: '3rd tone (ˇ): low & dipping',
+  4: '4th tone (ˋ): short & falling',
+};
+
+// Map common Pinyin + tone to a representative Hanzi so TTS reads it naturally
+const PINYIN_SAMPLE_HANZI: Record<string, string> = {
+  mā: '妈',
+  má: '麻',
+  mǎ: '马',
+  mà: '骂',
+  nǐ: '你',
+  hǎo: '好',
+  hē: '喝',
+  lái: '来',
+  lèi: '累',
+  bù: '不',
+  shū: '书',
+  shuǐ: '水',
+  zhè: '这',
+  xiǎng: '想',
+  jīn: '今',
+  màn: '慢',
+  kàn: '看',
+  gāo: '高',
+};
+
+function applyPinyinTone(finalStr: string, tone: 1 | 2 | 3 | 4): string {
+  const idx = tone - 1;
+  // Standard Pinyin tone placement: a > o/e > last vowel
+  if (finalStr.includes('a')) return finalStr.replace('a', TONE_MARKS.a[idx]);
+  if (finalStr.includes('o')) return finalStr.replace('o', TONE_MARKS.o[idx]);
+  if (finalStr.includes('e')) return finalStr.replace('e', TONE_MARKS.e[idx]);
+  if (finalStr.includes('i')) return finalStr.replace('i', TONE_MARKS.i[idx]);
+  if (finalStr.includes('u')) return finalStr.replace('u', TONE_MARKS.u[idx]);
+  return finalStr;
+}
+
+export function ScriptAssemblerCard({
+  language,
+  speechRate,
+  onAudioError,
+}: ScriptAssemblerCardProps) {
+  const [isOpen, setIsOpen] = useState(true);
+
+  // Korean Hangul state
+  const [choIdx, setChoIdx] = useState(9); // ㅎ
+  const [jungIdx, setJungIdx] = useState(0); // ㅏ
+  const [jongIdx, setJongIdx] = useState(2); // ㄴ -> 한
+
+  // Mandarin Pinyin state
+  const [pyInitial, setPyInitial] = useState<string>('h');
+  const [pyFinal, setPyFinal] = useState<string>('ao');
+  const [pyTone, setPyTone] = useState<1 | 2 | 3 | 4>(3);
+
+  const ttsAvailable = isTtsSupported();
+
+  const hangulResult = useMemo(() => {
+    const cho = CHO_LIST[choIdx];
+    const jung = JUNG_LIST[jungIdx];
+    const jong = JONG_LIST[jongIdx];
+    const code = 0xac00 + (cho.idx * 21 + jung.idx) * 28 + jong.idx;
+    const syllable = String.fromCharCode(code);
+    const romanization = `${cho.rom}${jung.rom}${jong.rom}`;
+    const structureText =
+      jong.idx === 0
+        ? jung.layout === 'side'
+          ? 'Side-by-side (Consonant + Vertical Vowel)'
+          : 'Top-to-bottom (Consonant over Horizontal Vowel)'
+        : jung.layout === 'side'
+          ? 'Side-by-side + Batchim consonant underneath'
+          : 'Top-to-bottom + Batchim consonant underneath';
+
+    return { cho, jung, jong, syllable, romanization, structureText };
+  }, [choIdx, jungIdx, jongIdx]);
+
+  const pinyinResult = useMemo(() => {
+    const tonedFinal = applyPinyinTone(pyFinal, pyTone);
+    const syllable = `${pyInitial}${tonedFinal}`;
+    const sampleHanzi = PINYIN_SAMPLE_HANZI[syllable];
+    return { syllable, tonedFinal, sampleHanzi };
+  }, [pyInitial, pyFinal, pyTone]);
+
+  if (language === 'en') {
+    return null;
+  }
+
+  return (
+    <section className="rounded-2xl border border-teal-700/20 dark:border-teal-400/20 bg-teal-50/45 dark:bg-teal-950/20 p-4 sm:p-5 space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="flex items-center gap-2 text-left cursor-pointer"
+        >
+          <Puzzle className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+          <div>
+            <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+              {language === 'ko'
+                ? 'How Hangul Blocks Are Built (Cara Menyusun Hangul)'
+                : 'How Pinyin & Tones Combine (Cara Menyusun Pinyin)'}
+            </h3>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              {language === 'ko'
+                ? 'Tap a consonant + vowel + optional bottom letter (batchim) to see & hear how a syllable block forms.'
+                : 'Tap an initial + final + tone (1–4) to see where the tone mark goes and hear how it sounds.'}
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          aria-label="Toggle builder"
+          className="p-1.5 rounded-lg text-stone-500 hover:bg-white/60 dark:hover:bg-stone-800 cursor-pointer"
+        >
+          {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {isOpen && language === 'ko' && (
+        <div className="space-y-4 pt-1">
+          {/* Live Result Display */}
+          <div className="rounded-xl bg-white/90 dark:bg-stone-900/80 border border-stone-200/80 dark:border-stone-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-teal-700/10 dark:bg-teal-400/10 border border-teal-700/20 dark:border-teal-400/20 flex items-center justify-center text-4xl font-semibold text-stone-900 dark:text-stone-100">
+                {hangulResult.syllable}
+              </div>
+              <div className="space-y-1">
+                <div className="text-xs text-stone-500 dark:text-stone-400 font-mono">
+                  {hangulResult.cho.jamo} + {hangulResult.jung.jamo}
+                  {hangulResult.jong.idx > 0 ? ` + ${hangulResult.jong.jamo}` : ''} ={' '}
+                  <strong className="text-stone-900 dark:text-stone-100">
+                    {hangulResult.syllable}
+                  </strong>{' '}
+                  <span className="text-teal-700 dark:text-teal-300">
+                    ({hangulResult.romanization})
+                  </span>
+                </div>
+                <p className="text-xs text-stone-600 dark:text-stone-400">
+                  {hangulResult.structureText}
+                </p>
+              </div>
+            </div>
+
+            {ttsAvailable && (
+              <button
+                type="button"
+                onClick={() =>
+                  speakText({
+                    text: hangulResult.syllable,
+                    language: 'ko',
+                    rate: speechRate,
+                    onError: onAudioError,
+                  })
+                }
+                className="self-start sm:self-auto px-3 py-2 rounded-xl text-xs font-medium bg-teal-700 hover:bg-teal-800 text-white inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                Listen &ldquo;{hangulResult.syllable}&rdquo;
+              </button>
+            )}
+          </div>
+
+          {/* 3-Step Selector */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                1. Initial Consonant (초성)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {CHO_LIST.map((item, i) => (
+                  <button
+                    key={item.jamo}
+                    type="button"
+                    onClick={() => setChoIdx(i)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                      choIdx === i
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200'
+                    }`}
+                  >
+                    {item.jamo}{' '}
+                    <span className="opacity-70 text-[10px]">
+                      {item.rom || 'silent'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                2. Vowel (중성)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {JUNG_LIST.map((item, i) => (
+                  <button
+                    key={item.jamo}
+                    type="button"
+                    onClick={() => setJungIdx(i)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                      jungIdx === i
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200'
+                    }`}
+                  >
+                    {item.jamo} <span className="opacity-70 text-[10px]">{item.rom}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                3. Bottom / Batchim (종성)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {JONG_LIST.map((item, i) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => setJongIdx(i)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                      jongIdx === i
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200'
+                    }`}
+                  >
+                    {item.label}{' '}
+                    {item.rom && <span className="opacity-70 text-[10px]">{item.rom}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isOpen && language === 'zh' && (
+        <div className="space-y-4 pt-1">
+          {/* Live Result Display */}
+          <div className="rounded-xl bg-white/90 dark:bg-stone-900/80 border border-stone-200/80 dark:border-stone-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="px-4 h-16 rounded-2xl bg-teal-700/10 dark:bg-teal-400/10 border border-teal-700/20 dark:border-teal-400/20 flex items-center justify-center text-2xl sm:text-3xl font-semibold text-teal-900 dark:text-teal-200">
+                {pinyinResult.syllable}
+                {pinyinResult.sampleHanzi && (
+                  <span className="ml-2 text-stone-800 dark:text-stone-100">
+                    ({pinyinResult.sampleHanzi})
+                  </span>
+                )}
+              </div>
+              <div className="space-y-1">
+                <div className="text-xs text-stone-500 dark:text-stone-400">
+                  {pyInitial ? `${pyInitial} + ` : '(no initial) + '}
+                  {pyFinal} + Tone {pyTone} ={' '}
+                  <strong className="text-stone-900 dark:text-stone-100">
+                    {pinyinResult.syllable}
+                  </strong>
+                </div>
+                <p className="text-xs text-stone-600 dark:text-stone-400">
+                  {TONE_DESC[pyTone]} · Rule: tone mark sits on <strong>a</strong> first, then{' '}
+                  <strong>o / e</strong>, then <strong>i / u</strong>.
+                </p>
+              </div>
+            </div>
+
+            {ttsAvailable && (
+              <button
+                type="button"
+                onClick={() =>
+                  speakText({
+                    text: pinyinResult.sampleHanzi ?? pinyinResult.syllable,
+                    language: 'zh',
+                    rate: speechRate,
+                    onError: onAudioError,
+                  })
+                }
+                className="self-start sm:self-auto px-3 py-2 rounded-xl text-xs font-medium bg-teal-700 hover:bg-teal-800 text-white inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                Listen &ldquo;{pinyinResult.sampleHanzi ?? pinyinResult.syllable}&rdquo;
+              </button>
+            )}
+          </div>
+
+          {/* 3-Step Pinyin Selector */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                1. Initial (声母)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {PINYIN_INITIALS.map((init) => (
+                  <button
+                    key={init || 'none'}
+                    type="button"
+                    onClick={() => setPyInitial(init)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                      pyInitial === init
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200'
+                    }`}
+                  >
+                    {init || '—'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                2. Final (韵母)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {PINYIN_FINALS.map((fin) => (
+                  <button
+                    key={fin}
+                    type="button"
+                    onClick={() => setPyFinal(fin)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                      pyFinal === fin
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200'
+                    }`}
+                  >
+                    {fin}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                3. Tone (声调)
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {([1, 2, 3, 4] as const).map((tone) => (
+                  <button
+                    key={tone}
+                    type="button"
+                    onClick={() => setPyTone(tone)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors text-left ${
+                      pyTone === tone
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200'
+                    }`}
+                  >
+                    {tone === 1 && '1 ˉ Flat'}
+                    {tone === 2 && '2 ˊ Rising'}
+                    {tone === 3 && '3 ˇ Dip'}
+                    {tone === 4 && '4 ˋ Fall'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
