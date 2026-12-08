@@ -61,6 +61,58 @@ const TONE_DESC: Record<1 | 2 | 3 | 4, string> = {
   4: '4th tone (ˋ): short & falling',
 };
 
+const HANGUL_VOWEL_EAR_CHECK = [
+  { syllable: '어', rom: 'eo', cue: 'Relaxed mouth, unrounded ("uh/aw")' },
+  { syllable: '오', rom: 'o', cue: 'Rounded lips ("oh")' },
+  { syllable: '으', rom: 'eu', cue: 'Flat smiling lips ("eu")' },
+  { syllable: '애', rom: 'ae', cue: 'Like "e" in "bed"' },
+] as const;
+
+const HANGUL_READING_RULES = [
+  {
+    title: 'ㅇ at top vs bottom',
+    sample: '아 · 방',
+    speak: '아, 방',
+    rom: 'a · bang',
+    cue: 'Silent at top/start; "-ng" at bottom (batchim)',
+  },
+  {
+    title: 'ㄹ at start vs bottom',
+    sample: '라 · 물',
+    speak: '라, 물',
+    rom: 'ra · mul',
+    cue: 'Light tongue tap "r" at start; clear "l" at bottom',
+  },
+  {
+    title: 'Liaison (Nyambung)',
+    sample: '마음이',
+    speak: '마음이',
+    rom: 'ma-eu-mi',
+    cue: 'Bottom ㅁ flows into ㅇ → [마으미]',
+  },
+  {
+    title: 'Silent ㅎ between vowels',
+    sample: '좋아요',
+    speak: '좋아요',
+    rom: 'jo-a-yo',
+    cue: 'ㅎ softens/disappears → [조아요]',
+  },
+  {
+    title: 'Tense ㄲ / ㅆ (No air)',
+    sample: '잠깐',
+    speak: '잠깐',
+    rom: 'jam-kkan',
+    cue: 'Press softly without a puff of air',
+  },
+  {
+    title: 'Aspirated ㅊ / ㅋ / ㅌ',
+    sample: '친구',
+    speak: '친구',
+    rom: 'chin-gu',
+    cue: 'Strong burst of air (ch, k, t, p)',
+  },
+] as const;
+
 const PINYIN_FOUR_TONES = [
   { tone: 1, pinyin: 'mā', hanzi: '妈', meaning: 'mom', cue: 'Flat & high' },
   { tone: 2, pinyin: 'má', hanzi: '麻', meaning: 'hemp', cue: 'Rising ("Hah?")' },
@@ -305,6 +357,106 @@ export function ScriptAssemblerCard({
                   >
                     {item.label}{' '}
                     {item.rom && <span className="opacity-70 text-[10px]">{item.rom}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Beginner Hangul Reading Guide */}
+          <div className="pt-3 border-t border-teal-700/15 dark:border-teal-400/15 space-y-3">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                  Tricky Vowels Ear Check (ㅓ vs ㅗ vs ㅡ vs ㅐ)
+                </span>
+                {ttsAvailable && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakText({
+                        text: '어, 오, 으, 애',
+                        language: 'ko',
+                        rate: Math.min(0.85, speechRate),
+                        onError: onAudioError,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-teal-800 dark:text-teal-300 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Volume2 className="w-3 h-3" />
+                    Listen all 4 vowels
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {HANGUL_VOWEL_EAR_CHECK.map((item) => (
+                  <button
+                    key={item.syllable}
+                    type="button"
+                    onClick={() =>
+                      ttsAvailable &&
+                      speakText({
+                        text: item.syllable,
+                        language: 'ko',
+                        rate: speechRate,
+                        onError: onAudioError,
+                      })
+                    }
+                    className="rounded-xl p-2.5 bg-white/90 dark:bg-stone-900/80 border border-stone-200/80 dark:border-stone-800 hover:border-teal-600/40 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-base font-semibold text-teal-800 dark:text-teal-300">
+                        {item.syllable}{' '}
+                        <span className="text-xs font-normal text-stone-500 dark:text-stone-400">
+                          ({item.rom})
+                        </span>
+                      </span>
+                      <Volume2 className="w-3 h-3 text-stone-400" />
+                    </div>
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
+                      {item.cue}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                How Hangul Reads in Real Words (Batchim &amp; Liaison · Tap to hear)
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {HANGUL_READING_RULES.map((rule) => (
+                  <button
+                    key={rule.title}
+                    type="button"
+                    onClick={() =>
+                      ttsAvailable &&
+                      speakText({
+                        text: rule.speak,
+                        language: 'ko',
+                        rate: speechRate,
+                        onError: onAudioError,
+                      })
+                    }
+                    className="rounded-xl p-2.5 bg-white/90 dark:bg-stone-900/80 border border-stone-200/80 dark:border-stone-800 hover:border-teal-600/40 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">
+                        {rule.sample}{' '}
+                        <span className="font-normal text-teal-700 dark:text-teal-300">
+                          ({rule.rom})
+                        </span>
+                      </span>
+                      <Volume2 className="w-3 h-3 text-stone-400 shrink-0" />
+                    </div>
+                    <div className="text-[10px] font-medium text-stone-500 dark:text-stone-400 mt-0.5">
+                      {rule.title}
+                    </div>
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
+                      {rule.cue}
+                    </div>
                   </button>
                 ))}
               </div>
