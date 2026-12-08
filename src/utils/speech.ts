@@ -3,14 +3,15 @@ import type { LanguageCode } from '../types';
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let activeUtterance: SpeechSynthesisUtterance | null = null;
+let activeAudio: HTMLAudioElement | null = null;
 let pendingSpeakTimer: number | null = null;
 
 export function isTtsSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+  return typeof window !== 'undefined';
 }
 
 function refreshVoices(): SpeechSynthesisVoice[] {
-  if (!isTtsSupported()) return [];
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
   const voices = window.speechSynthesis.getVoices();
   if (voices.length > 0) {
     cachedVoices = voices;
@@ -25,14 +26,81 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   });
 }
 
+function stopActiveAudio(): void {
+  if (activeAudio) {
+    activeAudio.onended = null;
+    activeAudio.onerror = null;
+    activeAudio.pause();
+    activeAudio.src = '';
+    activeAudio = null;
+  }
+}
+
 export function stopSpeaking(): void {
   if (pendingSpeakTimer !== null) {
     window.clearTimeout(pendingSpeakTimer);
     pendingSpeakTimer = null;
   }
   activeUtterance = null;
-  if (!isTtsSupported()) return;
-  window.speechSynthesis.cancel();
+  stopActiveAudio();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function getFallbackAudioUrls(text: string, language: LanguageCode): string[] {
+  const encoded = encodeURIComponent(text.slice(0, 180));
+  const googleLang = language === 'zh' ? 'zh-CN' : language;
+  const youdaoLang = language === 'en' ? 'eng' : language;
+  return [
+    `https://translate.google.com/translate_tts?ie=UTF-8&tl=${googleLang}&client=tw-ob&q=${encoded}`,
+    `https://dict.youdao.com/dictvoice?audio=${encoded}&le=${youdaoLang}`,
+  ];
+}
+
+function playFallbackAudio(
+  text: string,
+  language: LanguageCode,
+  rate: number,
+  onStart?: () => void,
+  onEnd?: () => void,
+  onError?: (reason: string) => void
+): void {
+  const urls = getFallbackAudioUrls(text, language);
+
+  const tryUrl = (index: number) => {
+    if (index >= urls.length) {
+      onError?.(
+        `Audio unavailable offline for ${LANGUAGE_META[language].name}. Check your internet connection or install a local ${LANGUAGE_META[language].name} speech voice.`
+      );
+      onEnd?.();
+      return;
+    }
+
+    stopActiveAudio();
+    const audio = new Audio(urls[index]);
+    audio.playbackRate = Math.min(1.2, Math.max(0.6, rate));
+    activeAudio = audio;
+
+    audio.onplay = () => {
+      onStart?.();
+    };
+    audio.onended = () => {
+      if (activeAudio === audio) activeAudio = null;
+      onEnd?.();
+    };
+    audio.onerror = () => {
+      if (activeAudio === audio) activeAudio = null;
+      tryUrl(index + 1);
+    };
+
+    audio.play().catch(() => {
+      if (activeAudio === audio) activeAudio = null;
+      tryUrl(index + 1);
+    });
+  };
+
+  tryUrl(0);
 }
 
 export interface SpeakTextOptions {
@@ -64,15 +132,21 @@ export function speakText(
 
   const { text, language, rate = 0.9, onStart, onEnd, onError } = opts;
 
-  if (!isTtsSupported() || !text.trim()) {
-    onError?.('Browser speech synthesis is unavailable here.');
+  if (!text.trim()) {
     onEnd?.();
     return false;
   }
 
+  stopActiveAudio();
   if (pendingSpeakTimer !== null) {
     window.clearTimeout(pendingSpeakTimer);
     pendingSpeakTimer = null;
+  }
+
+  const hasSpeechApi = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  if (!hasSpeechApi) {
+    playFallbackAudio(text, language, rate, onStart, onEnd, onError);
+    return true;
   }
 
   const synth = window.speechSynthesis;
@@ -90,11 +164,9 @@ export function speakText(
       voices.find((v) => v.lang.toLowerCase() === bcp47.toLowerCase()) ??
       voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
 
+    // If browser has voices loaded and none match this language, use cloud audio fallback
     if (voices.length > 0 && !matchingVoice) {
-      onError?.(
-        `No ${LANGUAGE_META[language].name} (${bcp47}) voice is installed in this browser. On Windows, try Microsoft Edge (built-in online voices) or add the ${LANGUAGE_META[language].name} voice in OS Speech Settings.`
-      );
-      onEnd?.();
+      playFallbackAudio(text, language, rate, onStart, onEnd, onError);
       return;
     }
 
@@ -105,10 +177,9 @@ export function speakText(
       utterance.voice = matchingVoice;
     }
 
-    // Keep reference to prevent GC before onend fires in Chrome/Safari
     activeUtterance = utterance;
-
     let started = false;
+
     utterance.onstart = () => {
       started = true;
       onStart?.();
@@ -125,13 +196,10 @@ export function speakText(
       }
       const errCode = (event as SpeechSynthesisErrorEvent).error;
       if (errCode !== 'canceled' && errCode !== 'interrupted') {
-        onError?.(
-          voices.length > 0 && !matchingVoice
-            ? `No ${LANGUAGE_META[language].name} voice is installed in this browser/OS.`
-            : `Audio playback failed (${errCode || 'unavailable'}).`
-        );
+        playFallbackAudio(text, language, rate, onStart, onEnd, onError);
+      } else {
+        onEnd?.();
       }
-      onEnd?.();
     };
 
     if (synth.paused) {
@@ -139,22 +207,15 @@ export function speakText(
     }
     synth.speak(utterance);
 
-    // Fallback check if browser silently drops utterance without firing onstart/onerror
     window.setTimeout(() => {
       if (!started && activeUtterance === utterance && !synth.speaking && !synth.pending) {
         activeUtterance = null;
-        if (voices.length > 0 && !matchingVoice) {
-          onError?.(
-            `No ${LANGUAGE_META[language].name} voice found on this device. Try Microsoft Edge or install the ${LANGUAGE_META[language].name} speech pack.`
-          );
-        }
-        onEnd?.();
+        playFallbackAudio(text, language, rate, onStart, onEnd, onError);
       }
-    }, 800);
+    }, 700);
   };
 
   if (wasBusy) {
-    // Chrome/Edge drops speak() if called synchronously right after cancel()
     pendingSpeakTimer = window.setTimeout(() => {
       pendingSpeakTimer = null;
       startUtterance();
