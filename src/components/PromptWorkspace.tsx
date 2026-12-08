@@ -9,10 +9,12 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { HSK_LEVEL_INFO } from '../data/hskBank';
 import { LANGUAGE_META } from '../types';
 import type {
   GuideLanguage,
+  HskLevel,
   LanguageCode,
   PromptCategory,
   PromptItem,
@@ -65,6 +67,20 @@ export function PromptWorkspace({
   const [isSpeakingAudio, setIsSpeakingAudio] = useState(false);
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
   const [showCustomForm, setShowCustomForm] = useState(false);
+  const [hskFilter, setHskFilter] = useState<HskLevel | 'all'>('all');
+
+  const displayPrompts = useMemo(() => {
+    if (language !== 'zh' || hskFilter === 'all') return prompts;
+    const filtered = prompts.filter((p) => p.hskLevel === hskFilter);
+    return filtered.length > 0 ? filtered : prompts;
+  }, [language, hskFilter, prompts]);
+
+  const activePrompt = useMemo(() => {
+    if (displayPrompts.some((p) => p.id === selectedPrompt.id)) {
+      return selectedPrompt;
+    }
+    return displayPrompts[0] ?? selectedPrompt;
+  }, [displayPrompts, selectedPrompt]);
 
   // Custom prompt form state
   const [customTitle, setCustomTitle] = useState('');
@@ -96,10 +112,10 @@ export function PromptWorkspace({
   };
 
   const handleNextPrompt = () => {
-    if (prompts.length <= 1) return;
-    const currentIndex = prompts.findIndex((p) => p.id === selectedPrompt.id);
-    const nextIndex = (currentIndex + 1) % prompts.length;
-    onSelectPrompt(prompts[nextIndex]);
+    if (displayPrompts.length <= 1) return;
+    const currentIndex = displayPrompts.findIndex((p) => p.id === activePrompt.id);
+    const nextIndex = (currentIndex + 1) % displayPrompts.length;
+    onSelectPrompt(displayPrompts[nextIndex]);
     setActiveFragmentIdx(0);
   };
 
@@ -189,7 +205,7 @@ export function PromptWorkspace({
           <button
             type="button"
             onClick={handleNextPrompt}
-            disabled={prompts.length <= 1}
+            disabled={displayPrompts.length <= 1}
             className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -294,10 +310,49 @@ export function PromptWorkspace({
         </form>
       )}
 
+      {/* HSK 1-6 Level Filter (Mandarin only) */}
+      {language === 'zh' && (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setHskFilter('all')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                hskFilter === 'all'
+                  ? 'bg-teal-700 text-white border-teal-700'
+                  : 'bg-stone-50 dark:bg-stone-900/50 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400'
+              }`}
+            >
+              {isId ? 'Semua HSK' : 'All HSK'}
+            </button>
+            {([1, 2, 3, 4, 5, 6] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setHskFilter(lvl)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                  hskFilter === lvl
+                    ? 'bg-teal-700 text-white border-teal-700'
+                    : 'bg-stone-50 dark:bg-stone-900/50 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:border-stone-300'
+                }`}
+              >
+                HSK {lvl}
+              </button>
+            ))}
+          </div>
+          {hskFilter !== 'all' && (
+            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+              <strong>HSK {hskFilter}:</strong>{' '}
+              {isId ? HSK_LEVEL_INFO[hskFilter].idDesc : HSK_LEVEL_INFO[hskFilter].enDesc}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Prompt Picker Pills */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        {prompts.map((item) => {
-          const active = item.id === selectedPrompt.id;
+        {displayPrompts.map((item) => {
+          const active = item.id === activePrompt.id;
           return (
             <button
               key={item.id}
@@ -322,19 +377,26 @@ export function PromptWorkspace({
       <div className="rounded-2xl bg-stone-50/90 dark:bg-stone-950/60 border border-stone-200/80 dark:border-stone-800 p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <span className="inline-block text-[11px] font-medium uppercase tracking-wider text-teal-700 dark:text-teal-400">
-              {CATEGORY_LABELS[selectedPrompt.category][guideLanguage]}
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-block text-[11px] font-medium uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                {CATEGORY_LABELS[activePrompt.category][guideLanguage]}
+              </span>
+              {activePrompt.hskLevel && (
+                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-teal-700/10 dark:bg-teal-400/10 text-teal-800 dark:text-teal-300">
+                  HSK {activePrompt.hskLevel}
+                </span>
+              )}
+            </div>
             <h2 className="text-sm font-medium text-stone-500 dark:text-stone-400">
-              {isId ? (selectedPrompt.titleId ?? selectedPrompt.title) : selectedPrompt.title}
+              {isId ? (activePrompt.titleId ?? activePrompt.title) : activePrompt.title}
             </h2>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {selectedPrompt.isCustom && (
+            {activePrompt.isCustom && (
               <button
                 type="button"
-                onClick={() => onDeleteCustomPrompt(selectedPrompt.id)}
+                onClick={() => onDeleteCustomPrompt(activePrompt.id)}
                 title="Delete custom prompt"
                 className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-stone-200/60 dark:hover:bg-stone-800 transition-colors cursor-pointer"
               >
@@ -346,7 +408,7 @@ export function PromptWorkspace({
               <div className="flex items-center gap-1 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-xl p-1">
                 <button
                   type="button"
-                  onClick={() => handleListen(selectedPrompt.promptText)}
+                  onClick={() => handleListen(activePrompt.promptText)}
                   className="px-2.5 py-1 rounded-lg text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSpeakingAudio ? (
@@ -377,26 +439,26 @@ export function PromptWorkspace({
         </div>
 
         <p className="text-xl sm:text-2xl font-medium leading-relaxed text-stone-900 dark:text-stone-100">
-          {selectedPrompt.promptText}
+          {activePrompt.promptText}
         </p>
 
-        {visibility.showRomanization && selectedPrompt.romanization && (
+        {visibility.showRomanization && activePrompt.romanization && (
           <p className="text-sm sm:text-base text-teal-800 dark:text-teal-300/90 font-normal">
-            {selectedPrompt.romanization}
+            {activePrompt.romanization}
           </p>
         )}
 
-        {visibility.showTranslation && (selectedPrompt.translationId || selectedPrompt.translation) && (
+        {visibility.showTranslation && (activePrompt.translationId || activePrompt.translation) && (
           <p className="text-sm text-stone-600 dark:text-stone-400">
             {isId
-              ? (selectedPrompt.translationId ?? selectedPrompt.translation)
-              : selectedPrompt.translation}
+              ? (activePrompt.translationId ?? activePrompt.translation)
+              : activePrompt.translation}
           </p>
         )}
 
-        {selectedPrompt.dialogueLines && selectedPrompt.dialogueLines.length > 0 && (
+        {activePrompt.dialogueLines && activePrompt.dialogueLines.length > 0 && (
           <div className="pt-2 space-y-2">
-            {selectedPrompt.dialogueLines.map((line, i) => (
+            {activePrompt.dialogueLines.map((line, i) => (
               <div
                 key={`dlg-${i}`}
                 className={`rounded-xl p-3 border text-sm ${
@@ -442,13 +504,13 @@ export function PromptWorkspace({
           </div>
         )}
 
-        {visibility.showScriptTip && (selectedPrompt.scriptNoteId || selectedPrompt.scriptNote) && (
+        {visibility.showScriptTip && (activePrompt.scriptNoteId || activePrompt.scriptNote) && (
           <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 flex items-start gap-2 text-xs text-stone-500 dark:text-stone-400">
             <Sparkles className="w-3.5 h-3.5 mt-0.5 shrink-0 text-teal-600 dark:text-teal-400" />
             <span>
               {isId
-                ? (selectedPrompt.scriptNoteId ?? selectedPrompt.scriptNote)
-                : selectedPrompt.scriptNote}
+                ? (activePrompt.scriptNoteId ?? activePrompt.scriptNote)
+                : activePrompt.scriptNote}
             </span>
           </div>
         )}
@@ -478,11 +540,11 @@ export function PromptWorkspace({
 
         {showFragments && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {selectedPrompt.fragments.map((frag, index) => {
+            {activePrompt.fragments.map((frag, index) => {
               const isFocused = activeFragmentIdx === index;
               return (
                 <div
-                  key={`${selectedPrompt.id}-frag-${index}`}
+                  key={`${activePrompt.id}-frag-${index}`}
                   onClick={() => setActiveFragmentIdx(isFocused ? null : index)}
                   role="button"
                   tabIndex={0}

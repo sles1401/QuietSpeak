@@ -2,6 +2,8 @@ export type LanguageCode = 'en' | 'zh' | 'ko';
 
 export type GuideLanguage = 'id' | 'en';
 
+export type HskLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
 export type PracticeMode = 'speaking' | 'shadowing' | 'dialogue' | 'cool-down';
 
 export type PromptCategory = 'quick-starter' | 'micro-monologue' | 'shadowing' | 'dialogue';
@@ -32,6 +34,7 @@ export interface PromptItem {
   id: string;
   language: LanguageCode;
   category: PromptCategory;
+  hskLevel?: HskLevel;
   title: string;
   titleId?: string;
   promptText: string;
@@ -93,6 +96,7 @@ export interface ScriptWordItem {
   language: LanguageCode;
   kind: ScriptWordKind;
   topic?: WordTopic;
+  hskLevel?: HskLevel;
   text: string; // Hanzi, Hangul jamo/syllable/word, or English word/chunk
   speechText?: string; // Optional TTS-friendly text (e.g., Hangul jamo name + syllable)
   romanization?: string; // Pinyin, Korean romanization, or English stress/IPA cue

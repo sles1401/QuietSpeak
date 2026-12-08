@@ -8,6 +8,7 @@ import { PromptWorkspace } from './components/PromptWorkspace';
 import { ScriptAndWordLab } from './components/ScriptAndWordLab';
 import { SpeakingTimerPanel } from './components/SpeakingTimerPanel';
 import { BUILTIN_PROMPTS } from './data/prompts';
+import { HSK_PROMPTS, HSK_SCRIPT_WORDS } from './data/hskBank';
 import { BUILTIN_SCRIPT_WORDS } from './data/scriptWords';
 import type {
   AppSettings,
@@ -81,15 +82,23 @@ export function App() {
     saveFamiliarWordIds(familiarWordIds);
   }, [familiarWordIds]);
 
-  const allScriptWords = useMemo(
-    () => [...customWords, ...BUILTIN_SCRIPT_WORDS],
-    [customWords]
-  );
+  const allScriptWords = useMemo(() => {
+    const base = [...customWords, ...BUILTIN_SCRIPT_WORDS, ...HSK_SCRIPT_WORDS];
+    return base.map((item) =>
+      item.language === 'zh' && !item.hskLevel && !item.isCustom
+        ? { ...item, hskLevel: 1 as const }
+        : item
+    );
+  }, [customWords]);
 
   const availablePrompts = useMemo(() => {
-    const combined = [...customPrompts, ...BUILTIN_PROMPTS].filter(
-      (p) => p.language === settings.activeLanguage
-    );
+    const combined = [...customPrompts, ...BUILTIN_PROMPTS, ...HSK_PROMPTS]
+      .filter((p) => p.language === settings.activeLanguage)
+      .map((p) =>
+        p.language === 'zh' && !p.hskLevel && !p.isCustom
+          ? { ...p, hskLevel: (p.category === 'micro-monologue' ? 2 : 1) as 1 | 2 }
+          : p
+      );
 
     const energyFiltered = settings.lowEnergyMode
       ? combined.filter(

@@ -10,9 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { HSK_LEVEL_INFO } from '../data/hskBank';
 import { LANGUAGE_META } from '../types';
 import type {
   GuideLanguage,
+  HskLevel,
   LanguageCode,
   ScriptVisibilitySettings,
   ScriptWordItem,
@@ -63,6 +65,7 @@ export function ScriptAndWordLab({
   const isId = guideLanguage === 'id';
   const [filter, setFilter] = useState<LabFilter>('all');
   const [topicFilter, setTopicFilter] = useState<WordTopic | 'all'>('all');
+  const [hskFilter, setHskFilter] = useState<HskLevel | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -110,6 +113,7 @@ export function ScriptAndWordLab({
       if (filter === 'word' && item.kind !== 'word') return false;
       if (filter === 'familiar' && !familiarSet.has(item.id)) return false;
       if (topicFilter !== 'all' && item.topic !== topicFilter) return false;
+      if (language === 'zh' && hskFilter !== 'all' && item.hskLevel !== hskFilter) return false;
       if (!q) return true;
       return (
         item.text.toLowerCase().includes(q) ||
@@ -118,7 +122,7 @@ export function ScriptAndWordLab({
         (item.meaningId?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [languageItems, filter, topicFilter, searchQuery, familiarSet]);
+  }, [languageItems, filter, topicFilter, hskFilter, language, searchQuery, familiarSet]);
 
   const familiarCount = useMemo(
     () => languageItems.filter((item) => familiarSet.has(item.id)).length,
@@ -365,6 +369,45 @@ export function ScriptAndWordLab({
         </div>
       </div>
 
+      {/* HSK 1-6 Filter (Mandarin only) */}
+      {language === 'zh' && (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setHskFilter('all')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                hskFilter === 'all'
+                  ? 'bg-teal-700 text-white border-teal-700'
+                  : 'bg-stone-50 dark:bg-stone-900/50 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400'
+              }`}
+            >
+              {isId ? 'Semua HSK' : 'All HSK'}
+            </button>
+            {([1, 2, 3, 4, 5, 6] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setHskFilter(lvl)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                  hskFilter === lvl
+                    ? 'bg-teal-700 text-white border-teal-700'
+                    : 'bg-stone-50 dark:bg-stone-900/50 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:border-stone-300'
+                }`}
+              >
+                HSK {lvl}
+              </button>
+            ))}
+          </div>
+          {hskFilter !== 'all' && (
+            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+              <strong>HSK {hskFilter}:</strong>{' '}
+              {isId ? HSK_LEVEL_INFO[hskFilter].idDesc : HSK_LEVEL_INFO[hskFilter].enDesc}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Topic Filter Pills */}
       {availableTopics.length > 2 && (
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -420,6 +463,11 @@ export function ScriptAndWordLab({
                             : 'Character'
                           : 'Word'}
                       </span>
+                      {item.hskLevel && (
+                        <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-teal-700/10 dark:bg-teal-400/10 text-teal-800 dark:text-teal-300">
+                          HSK {item.hskLevel}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1">
