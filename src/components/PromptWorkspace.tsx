@@ -58,6 +58,7 @@ export function PromptWorkspace({
   const [showFragments, setShowFragments] = useState(true);
   const [activeFragmentIdx, setActiveFragmentIdx] = useState<number | null>(0);
   const [isSpeakingAudio, setIsSpeakingAudio] = useState(false);
+  const [audioNotice, setAudioNotice] = useState<string | null>(null);
   const [showCustomForm, setShowCustomForm] = useState(false);
 
   // Custom prompt form state
@@ -78,13 +79,15 @@ export function PromptWorkspace({
       setIsSpeakingAudio(false);
       return;
     }
-    speakText(
-      textToSpeak,
+    setAudioNotice(null);
+    speakText({
+      text: textToSpeak,
       language,
-      speechRate,
-      () => setIsSpeakingAudio(true),
-      () => setIsSpeakingAudio(false)
-    );
+      rate: speechRate,
+      onStart: () => setIsSpeakingAudio(true),
+      onEnd: () => setIsSpeakingAudio(false),
+      onError: (reason) => setAudioNotice(reason),
+    });
   };
 
   const handleNextPrompt = () => {
@@ -390,6 +393,12 @@ export function PromptWorkspace({
             <span>{selectedPrompt.scriptNote}</span>
           </div>
         )}
+
+        {audioNotice && (
+          <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+            {audioNotice}
+          </div>
+        )}
       </div>
 
       {/* Fragment-First Helper */}
@@ -439,7 +448,13 @@ export function PromptWorkspace({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          speakText(frag.text, language, speechRate);
+                          setAudioNotice(null);
+                          speakText({
+                            text: frag.text,
+                            language,
+                            rate: speechRate,
+                            onError: (reason) => setAudioNotice(reason),
+                          });
                         }}
                         title="Listen to this fragment"
                         aria-label={`Listen to ${frag.stepLabel}`}

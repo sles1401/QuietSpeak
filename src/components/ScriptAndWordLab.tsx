@@ -46,6 +46,7 @@ export function ScriptAndWordLab({
 }: ScriptAndWordLabProps) {
   const [filter, setFilter] = useState<LabFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [audioNotice, setAudioNotice] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
   // Add form state
@@ -265,6 +266,19 @@ export function ScriptAndWordLab({
       )}
 
       {/* Filter & Search Bar */}
+      {audioNotice && (
+        <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3.5 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+          <span>{audioNotice}</span>
+          <button
+            type="button"
+            onClick={() => setAudioNotice(null)}
+            className="text-amber-700 dark:text-amber-300 hover:underline cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 flex-wrap">
           {filterTabs.map((tab) => (
@@ -346,7 +360,15 @@ export function ScriptAndWordLab({
                       {ttsAvailable && (
                         <button
                           type="button"
-                          onClick={() => speakText(item.text, language, speechRate)}
+                          onClick={() => {
+                            setAudioNotice(null);
+                            speakText({
+                              text: item.text,
+                              language,
+                              rate: speechRate,
+                              onError: (reason) => setAudioNotice(reason),
+                            });
+                          }}
                           title={`Listen to ${item.text}`}
                           aria-label={`Listen to ${item.text}`}
                           className="p-1.5 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-teal-700 dark:text-teal-400 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
@@ -378,9 +400,15 @@ export function ScriptAndWordLab({
                         {ttsAvailable && (
                           <button
                             type="button"
-                            onClick={() =>
-                              speakText(item.example ?? item.text, language, speechRate)
-                            }
+                            onClick={() => {
+                              setAudioNotice(null);
+                              speakText({
+                                text: item.example ?? item.text,
+                                language,
+                                rate: speechRate,
+                                onError: (reason) => setAudioNotice(reason),
+                              });
+                            }}
                             title="Listen to example"
                             className="p-1 rounded-md text-stone-400 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer shrink-0"
                           >
