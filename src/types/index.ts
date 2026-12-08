@@ -17,9 +17,11 @@ export type FrictionTag =
 
 export interface FragmentChunk {
   stepLabel: string; // e.g., "Context", "Core Idea", "Quick Detail"
+  stepLabelId?: string;
   text: string;
   romanization?: string; // Pinyin or Korean romanization
   translation?: string;
+  translationId?: string;
 }
 
 export interface DialogueLine {

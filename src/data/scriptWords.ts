@@ -1504,6 +1504,23 @@ const TOPIC_AND_ID_MAP: Record<string, { topic: WordTopic; meaningId?: string }>
   'en-word-pace': { topic: 'daily', meaningId: 'dengan tempo sendiri' },
   'en-word-figure-out': { topic: 'basics', meaningId: 'mencari tahu / memahami pelan-pelan' },
   'en-word-wind-down': { topic: 'routine-time', meaningId: 'bersantai sebelum tidur' },
+  // Korean Hangul Jamo Indonesian meanings
+  'ko-char-g': { topic: 'basics', meaningId: 'Konsonan: "g" lembut di awal, "k" di akhir' },
+  'ko-char-n': { topic: 'basics', meaningId: 'Konsonan: bunyi "n" jelas' },
+  'ko-char-d': { topic: 'basics', meaningId: 'Konsonan: "d" lembut di awal, "t" di akhir' },
+  'ko-char-r': { topic: 'basics', meaningId: 'Konsonan: ketukan "r" ringan di awal, "l" di akhir' },
+  'ko-char-m': { topic: 'basics', meaningId: 'Konsonan: bunyi "m"' },
+  'ko-char-b': { topic: 'basics', meaningId: 'Konsonan: "b" lembut di awal, "p" di akhir' },
+  'ko-char-s': { topic: 'basics', meaningId: 'Konsonan: "s" lembut (atau "sy" sebelum ㅣ)' },
+  'ko-char-ng': { topic: 'basics', meaningId: 'Diam di awal suku kata; "-ng" di bawah' },
+  'ko-char-j': { topic: 'basics', meaningId: 'Konsonan: bunyi "j" lembut' },
+  'ko-char-h': { topic: 'basics', meaningId: 'Konsonan: bunyi "h" berhembus' },
+  'ko-char-a': { topic: 'basics', meaningId: 'Vokal: bunyi "a" terbuka' },
+  'ko-char-eo': { topic: 'basics', meaningId: 'Vokal: bunyi "eo" rileks (bibir tidak membulat)' },
+  'ko-char-o': { topic: 'basics', meaningId: 'Vokal: bunyi "o" (bibir membulat)' },
+  'ko-char-u': { topic: 'basics', meaningId: 'Vokal: bunyi "u"' },
+  'ko-char-eu': { topic: 'basics', meaningId: 'Vokal: bunyi "eu" (bibir datar sedikit senyum)' },
+  'ko-char-i': { topic: 'basics', meaningId: 'Vokal: bunyi "i"' },
 };
 
 export const BUILTIN_SCRIPT_WORDS: ScriptWordItem[] = RAW_SCRIPT_WORDS.map((item) => {

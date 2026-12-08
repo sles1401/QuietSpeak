@@ -574,7 +574,7 @@ export function PromptWorkspace({
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                      {index + 1}. {frag.stepLabel}
+                      {index + 1}. {isId ? (frag.stepLabelId ?? frag.stepLabel) : frag.stepLabel}
                     </span>
                     {ttsAvailable && (
                       <button
@@ -605,9 +605,9 @@ export function PromptWorkspace({
                       {frag.romanization}
                     </p>
                   )}
-                  {visibility.showTranslation && frag.translation && (
+                  {visibility.showTranslation && (frag.translationId || frag.translation) && (
                     <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                      {frag.translation}
+                      {isId ? (frag.translationId ?? frag.translation) : frag.translation}
                     </p>
                   )}
                 </div>

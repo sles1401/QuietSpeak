@@ -1,6 +1,6 @@
 import type { PromptItem } from '../types';
 
-export const BUILTIN_PROMPTS: PromptItem[] = [
+const RAW_BUILTIN_PROMPTS: PromptItem[] = [
   // ========================
   // ENGLISH PROMPTS
   // ========================
@@ -780,3 +780,161 @@ export const BUILTIN_PROMPTS: PromptItem[] = [
     ],
   },
 ];
+
+const STEP_LABEL_ID: Record<string, string> = {
+  Context: 'Konteks',
+  'Core Idea': 'Inti Pikiran',
+  'Quick Detail': 'Detail Singkat',
+  'Chunk 1': 'Bagian 1',
+  'Chunk 2': 'Bagian 2',
+  'Chunk 3': 'Bagian 3',
+  Opener: 'Pembuka',
+  Detail: 'Detail',
+  'Wrap up': 'Penutup',
+};
+
+const PROMPT_ID_MAP: Record<
+  string,
+  {
+    titleId?: string;
+    translationId?: string;
+    scriptNoteId?: string;
+    fragTranslationsId?: string[];
+  }
+> = {
+  'en-qs-1': {
+    titleId: 'Satu hal kecil hari ini',
+    scriptNoteId: 'Jaga suara tetap rileks. Berhenti sebentar setelah "right now" sebelum melanjutkan.',
+  },
+  'en-qs-2': {
+    titleId: 'Kebiasaan santai',
+    scriptNoteId: 'Cukup ucapkan satu kalimat utuh dengan suara keras, meski hanya 8 kata.',
+  },
+  'en-mm-1': {
+    titleId: 'Ceritakan ruanganmu sekarang',
+    scriptNoteId: 'Pakai kata benda sederhana dan kata rasa (warm, quiet, bright, cluttered).',
+  },
+  'en-mm-2': {
+    titleId: 'Hal kecil yang baru disadari',
+    scriptNoteId: 'Bicara santai seolah mengirim voice note 60 detik ke teman dekat.',
+  },
+  'en-sh-1': {
+    titleId: 'Ikuti suara tempo tenang',
+    scriptNoteId: 'Dengarkan sekali, lalu ikuti pelan di kecepatan 0.9x sesuai jedanya.',
+  },
+  'zh-qs-1': {
+    titleId: '今天的心情 (Perasaan hari ini)',
+    translationId: 'Hari ini aku merasa sedikit capek, tapi masih lumayan baik.',
+    scriptNoteId: 'Tips nada: "yǒudiǎn" (nada 3+3) dibaca jadi nada 2+3 (yóudiǎn). "búcuò" pakai nada 2 sebelum nada 4.',
+    fragTranslationsId: [
+      'Hari ini...',
+      'Aku merasa agak...',
+      'Tapi sekarang aku mau istirahat sebentar.',
+    ],
+  },
+  'zh-qs-2': {
+    titleId: '喝一杯水 (Niat sederhana)',
+    translationId: 'Sekarang aku mau minum segelas air hangat, lalu pelan-pelan lanjut lagi.',
+    scriptNoteId: 'Tips nada: "yì bēi" (一 berubah ke nada 4 sebelum nada 1 bēi). Ucapkan "mànmàn" dengan tegas.',
+    fragTranslationsId: [
+      'Sekarang aku...',
+      'Mau minum segelas air / teh.',
+      'Lalu pelan-pelan lanjut lagi.',
+    ],
+  },
+  'zh-mm-1': {
+    titleId: '我的一天 (Hariku dalam 3 bagian)',
+    translationId: 'Ceritakan dengan Mandarin sederhana apa yang kamu lakukan hari ini, atau rencanamu sebentar lagi.',
+    scriptNoteId: 'Tips nada: Jaga nada 1 tetap datar tinggi (jīntiān) dan nada 4 turun singkat (zuò).',
+    fragTranslationsId: [
+      'Tadi pagi aku...',
+      'Barusan aku sibuk...',
+      'Sebentar lagi aku berencana...',
+    ],
+  },
+  'zh-mm-2': {
+    titleId: '喜欢的小事 (Hal kecil yang kusuka)',
+    translationId: 'Sebutkan satu hal kecil yang bikin kamu rileks, seperti jalan santai, dengar musik, atau minum kopi.',
+    scriptNoteId: 'Tips nada: "yí jiàn" (一 berubah ke nada 2 sebelum nada 4 jiàn).',
+    fragTranslationsId: [
+      'Biasanya saat lagi capek...',
+      'Aku suka...',
+      'Karena ini bikin aku merasa sangat nyaman.',
+    ],
+  },
+  'zh-sh-1': {
+    titleId: '慢一点没关系 (Pelan tidak apa-apa)',
+    translationId: 'Bicara agak pelan tidak apa-apa; yang penting maksudnya tersampaikan.',
+    scriptNoteId: 'Tips nada: Ucapkan suku kata terakhir di "méi guānxi" dengan ringan (nada netral).',
+    fragTranslationsId: [
+      'Bicara agak pelan tidak apa-apa,',
+      'yang penting adalah',
+      'mengucapkan maksudnya keluar.',
+    ],
+  },
+  'ko-qs-1': {
+    titleId: '지금 기분 (Perasaan sekarang)',
+    translationId: 'Hari ini agak capek, tapi pikiran terasa tenang.',
+    scriptNoteId: 'Panduan Hangul: Perhatikan bunyi nyambung di 오늘 + 은 → [오느른] dan 마음 + 은 → [마으믄].',
+    fragTranslationsId: [
+      'Hari ini...',
+      'Agak capek / tidak apa-apa.',
+      'Jadi aku mau melakukannya pelan-pelan.',
+    ],
+  },
+  'ko-qs-2': {
+    titleId: '잠깐 쉬기 (Istirahat sebentar)',
+    translationId: 'Aku minum air sebentar lalu mulai lagi ya.',
+    scriptNoteId: 'Panduan Hangul: 시작할게요 dibaca [시자칼께요] dengan bunyi ㄲ tebal setelah ㄹ.',
+    fragTranslationsId: [
+      'Sekarang sebentar...',
+      'Ingin minum air atau teh.',
+      'Setelah itu aku mulai lagi.',
+    ],
+  },
+  'ko-mm-1': {
+    titleId: '오늘 할 일 하나 (Satu hal hari ini)',
+    translationId: 'Coba ceritakan singkat satu hal yang ingin kamu lakukan hari ini, atau alasanmu ingin istirahat.',
+    scriptNoteId: 'Panduan Hangul: Pakai akhiran sopan -아/어요; buat kalimat pendek saja, tidak perlu panjang.',
+    fragTranslationsId: [
+      'Hari ini saya...',
+      'Ingin fokus mengerjakan satu hal saja.',
+      'Kalau sudah selesai, mau istirahat dengan tenang.',
+    ],
+  },
+  'ko-mm-2': {
+    titleId: '좋아하는 시간 (Waktu favorit dalam sehari)',
+    translationId: 'Ceritakan waktu favoritmu dalam sehari dan alasan kenapa kamu menyukainya.',
+    scriptNoteId: 'Panduan Hangul: 좋아하다 dibaca [조아하다] (ㅎ bisu di antara dua vokal).',
+    fragTranslationsId: [
+      'Dalam sehari, aku suka pagi / malam.',
+      'Enak karena waktu itu suasananya tenang.',
+      'Biasanya aku dengar musik atau jalan santai.',
+    ],
+  },
+  'ko-sh-1': {
+    titleId: '완벽하지 않아도 돼요 (Tidak perlu sempurna)',
+    translationId: 'Tidak sempurna juga tidak apa-apa. Ayo coba bicara pelan, satu kalimat setiap kali.',
+    scriptNoteId: 'Panduan Hangul: 완벽하지 dibaca [완벼카지] (ㄱ+ㅎ jadi ㅋ); beri jeda ringan setelah 씩.',
+    fragTranslationsId: [
+      'Meski tidak sempurna, tidak apa-apa.',
+      'Satu kalimat setiap kali,',
+      'coba ucapkan pelan-pelan.',
+    ],
+  },
+};
+
+export const BUILTIN_PROMPTS: PromptItem[] = RAW_BUILTIN_PROMPTS.map((item) => {
+  const idMeta = PROMPT_ID_MAP[item.id];
+  return {
+    ...item,
+    titleId: item.titleId ?? idMeta?.titleId,
+    translationId: item.translationId ?? idMeta?.translationId,
+    scriptNoteId: item.scriptNoteId ?? idMeta?.scriptNoteId,
+    fragments: item.fragments.map((frag, idx) => ({
+      ...frag,
+      stepLabelId: frag.stepLabelId ?? STEP_LABEL_ID[frag.stepLabel],
+      translationId: frag.translationId ?? idMeta?.fragTranslationsId?.[idx],
+    })),
+  };
+});

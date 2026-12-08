@@ -561,18 +561,19 @@ export function ScriptAndWordLab({
                           {item.exampleRomanization}
                         </p>
                       )}
-                      {visibility.showTranslation && item.exampleMeaning && (
-                        <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                          {item.exampleMeaning}
-                        </p>
-                      )}
+                      {visibility.showTranslation &&
+                        (isId ? item.exampleMeaningId : item.exampleMeaning) && (
+                          <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                            {isId ? item.exampleMeaningId : item.exampleMeaning}
+                          </p>
+                        )}
                     </div>
                   )}
 
-                  {visibility.showScriptTip && item.note && (
+                  {visibility.showScriptTip && (isId ? item.noteId : item.note) && (
                     <p className="text-[11px] text-stone-500 dark:text-stone-400 flex items-start gap-1.5 pt-0.5">
                       <Sparkles className="w-3 h-3 mt-0.5 shrink-0 text-teal-600 dark:text-teal-400" />
-                      <span>{item.note}</span>
+                      <span>{isId ? item.noteId : item.note}</span>
                     </p>
                   )}
                 </div>

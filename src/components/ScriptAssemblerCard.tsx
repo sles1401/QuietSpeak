@@ -55,81 +55,93 @@ const TONE_MARKS: Record<string, [string, string, string, string]> = {
   i: ['ī', 'í', 'ǐ', 'ì'],
   u: ['ū', 'ú', 'ǔ', 'ù'],
 };
-const TONE_DESC: Record<1 | 2 | 3 | 4, string> = {
-  1: '1st tone (ˉ): high & flat',
-  2: '2nd tone (ˊ): rising like a question',
-  3: '3rd tone (ˇ): low & dipping',
-  4: '4th tone (ˋ): short & falling',
+const TONE_DESC: Record<1 | 2 | 3 | 4, { en: string; id: string }> = {
+  1: { en: '1st tone (ˉ): high & flat', id: 'Nada 1 (ˉ): tinggi & datar' },
+  2: { en: '2nd tone (ˊ): rising like a question', id: 'Nada 2 (ˊ): naik seperti bertanya' },
+  3: { en: '3rd tone (ˇ): low & dipping', id: 'Nada 3 (ˇ): turun-naik di bawah' },
+  4: { en: '4th tone (ˋ): short & falling', id: 'Nada 4 (ˋ): turun singkat & tegas' },
 };
 
 const HANGUL_VOWEL_EAR_CHECK = [
-  { syllable: '어', rom: 'eo', cue: 'Relaxed mouth, unrounded ("uh/aw")' },
-  { syllable: '오', rom: 'o', cue: 'Rounded lips ("oh")' },
-  { syllable: '으', rom: 'eu', cue: 'Flat smiling lips ("eu")' },
-  { syllable: '애', rom: 'ae', cue: 'Like "e" in "bed"' },
+  { syllable: '어', rom: 'eo', cue: 'Relaxed mouth, unrounded ("uh/aw")', cueId: 'Mulut rileks, bibir tidak membulat' },
+  { syllable: '오', rom: 'o', cue: 'Rounded lips ("oh")', cueId: 'Bibir membulat ("o")' },
+  { syllable: '으', rom: 'eu', cue: 'Flat smiling lips ("eu")', cueId: 'Bibir datar sedikit senyum ("eu")' },
+  { syllable: '애', rom: 'ae', cue: 'Like "e" in "bed"', cueId: 'Seperti "e" pada kata "bebek"' },
 ] as const;
 
 const HANGUL_READING_RULES = [
   {
     title: 'ㅇ at top vs bottom',
+    titleId: 'ㅇ di atas vs di bawah',
     sample: '아 · 방',
     speak: '아, 방',
     rom: 'a · bang',
     cue: 'Silent at top/start; "-ng" at bottom (batchim)',
+    cueId: 'Diam di atas/awal; bunyi "-ng" di bawah (batchim)',
   },
   {
     title: 'ㄹ at start vs bottom',
+    titleId: 'ㄹ di awal vs di bawah',
     sample: '라 · 물',
     speak: '라, 물',
     rom: 'ra · mul',
     cue: 'Light tongue tap "r" at start; clear "l" at bottom',
+    cueId: 'Ketukan lidah ringan "r" di awal; "l" jelas di bawah',
   },
   {
-    title: 'Liaison (Nyambung)',
+    title: 'Liaison (Connected sound)',
+    titleId: 'Bunyi nyambung (Liaison)',
     sample: '마음이',
     speak: '마음이',
     rom: 'ma-eu-mi',
     cue: 'Bottom ㅁ flows into ㅇ → [마으미]',
+    cueId: 'ㅁ di bawah menyambung ke ㅇ → [마으미]',
   },
   {
     title: 'Silent ㅎ between vowels',
+    titleId: 'ㅎ bisu di antara vokal',
     sample: '좋아요',
     speak: '좋아요',
     rom: 'jo-a-yo',
     cue: 'ㅎ softens/disappears → [조아요]',
+    cueId: 'ㅎ melebur/hilang → [조아요]',
   },
   {
     title: 'Tense ㄲ / ㅆ (No air)',
+    titleId: 'Konsonan ganda ㄲ / ㅆ',
     sample: '잠깐',
     speak: '잠깐',
     rom: 'jam-kkan',
     cue: 'Press softly without a puff of air',
+    cueId: 'Ditekan tanpa hembusan angin keluar',
   },
   {
     title: 'Aspirated ㅊ / ㅋ / ㅌ',
+    titleId: 'Konsonan berhembus ㅊ / ㅋ / ㅌ',
     sample: '친구',
     speak: '친구',
     rom: 'chin-gu',
     cue: 'Strong burst of air (ch, k, t, p)',
+    cueId: 'Keluar hembusan angin kuat (ch, k, t, p)',
   },
 ] as const;
 
 const PINYIN_FOUR_TONES = [
-  { tone: 1, pinyin: 'mā', hanzi: '妈', meaning: 'mom', cue: 'Flat & high' },
-  { tone: 2, pinyin: 'má', hanzi: '麻', meaning: 'hemp', cue: 'Rising ("Hah?")' },
-  { tone: 3, pinyin: 'mǎ', hanzi: '马', meaning: 'horse', cue: 'Low dip' },
-  { tone: 4, pinyin: 'mà', hanzi: '骂', meaning: 'scold', cue: 'Sharp drop' },
+  { tone: 1, pinyin: 'mā', hanzi: '妈', meaning: 'mom', meaningId: 'ibu', cue: 'Flat & high', cueId: 'Datar & tinggi' },
+  { tone: 2, pinyin: 'má', hanzi: '麻', meaning: 'hemp', meaningId: 'rami', cue: 'Rising ("Hah?")', cueId: 'Naik ("Hah?")' },
+  { tone: 3, pinyin: 'mǎ', hanzi: '马', meaning: 'horse', meaningId: 'kuda', cue: 'Low dip', cueId: 'Turun-naik' },
+  { tone: 4, pinyin: 'mà', hanzi: '骂', meaning: 'scold', meaningId: 'memarahi', cue: 'Sharp drop', cueId: 'Turun tegas' },
 ] as const;
 
 const PINYIN_SOUND_TRAPS = [
-  { letter: 'q', cue: 'like "ch" + breath (not "k")', examplePinyin: 'qù', hanzi: '去', meaning: 'go' },
-  { letter: 'x', cue: 'soft "s/sh" with smile', examplePinyin: 'xiè', hanzi: '谢', meaning: 'thank' },
-  { letter: 'c', cue: '"ts" + puff of air', examplePinyin: 'cài', hanzi: '菜', meaning: 'dish' },
-  { letter: 'z', cue: 'light "dz/ds"', examplePinyin: 'zài', hanzi: '在', meaning: 'at/in' },
-  { letter: 'zh', cue: '"j" with tongue curled up', examplePinyin: 'zhī', hanzi: '知', meaning: 'know' },
-  { letter: 'ch', cue: '"ch" curled + breath', examplePinyin: 'chī', hanzi: '吃', meaning: 'eat' },
-  { letter: 'sh', cue: '"sh" with tongue curled up', examplePinyin: 'shū', hanzi: '书', meaning: 'book' },
-  { letter: 'r', cue: 'curled "r", no trill', examplePinyin: 'rén', hanzi: '人', meaning: 'person' },
+  { letter: 'q', cue: 'like "ch" + breath (not "k")', cueId: 'seperti "c" + angin (bukan "k")', examplePinyin: 'qù', hanzi: '去', meaning: 'go' },
+  { letter: 'x', cue: 'soft "s/sh" with smile', cueId: '"s/sy" tipis sambil tersenyum', examplePinyin: 'xiè', hanzi: '谢', meaning: 'thank' },
+  { letter: 'c', cue: '"ts" + puff of air', cueId: '"ts" + hembusan angin', examplePinyin: 'cài', hanzi: '菜', meaning: 'dish' },
+  { letter: 'z', cue: 'light "dz/ds"', cueId: '"dz/ds" ringan', examplePinyin: 'zài', hanzi: '在', meaning: 'at/in' },
+  { letter: 'zh', cue: '"j" with tongue curled up', cueId: '"j" dengan lidah ditekuk ke atas', examplePinyin: 'zhī', hanzi: '知', meaning: 'know' },
+  { letter: 'ch', cue: '"ch" curled + breath', cueId: '"c" lidah ditekuk + angin', examplePinyin: 'chī', hanzi: '吃', meaning: 'eat' },
+  { letter: 'sh', cue: '"sh" with tongue curled up', cueId: '"sy" dengan lidah ditekuk', examplePinyin: 'shū', hanzi: '书', meaning: 'book' },
+  { letter: 'r', cue: 'curled "r", no trill', cueId: '"r" lidah ditekuk tanpa getar', examplePinyin: 'rén', hanzi: '人', meaning: 'person' },
 ] as const;
 
 // Map common Pinyin + tone to a representative Hanzi so TTS reads it naturally
@@ -193,8 +205,15 @@ export function ScriptAssemblerCard({
     const code = 0xac00 + (cho.idx * 21 + jung.idx) * 28 + jong.idx;
     const syllable = String.fromCharCode(code);
     const romanization = `${cho.rom}${jung.rom}${jong.rom}`;
-    const structureText =
-      jong.idx === 0
+    const structureText = isId
+      ? jong.idx === 0
+        ? jung.layout === 'side'
+          ? 'Bersebelahan (Konsonan + Vokal Berdiri)'
+          : 'Atas-bawah (Konsonan di atas Vokal Tidur)'
+        : jung.layout === 'side'
+          ? 'Bersebelahan + Batchim di bawah'
+          : 'Atas-bawah + Batchim di bawah'
+      : jong.idx === 0
         ? jung.layout === 'side'
           ? 'Side-by-side (Consonant + Vertical Vowel)'
           : 'Top-to-bottom (Consonant over Horizontal Vowel)'
@@ -203,7 +222,7 @@ export function ScriptAssemblerCard({
           : 'Top-to-bottom + Batchim consonant underneath';
 
     return { cho, jung, jong, syllable, romanization, structureText };
-  }, [choIdx, jungIdx, jongIdx]);
+  }, [choIdx, jungIdx, jongIdx, isId]);
 
   const pinyinResult = useMemo(() => {
     const tonedFinal = applyPinyinTone(pyFinal, pyTone);
@@ -428,7 +447,7 @@ export function ScriptAssemblerCard({
                       <Volume2 className="w-3 h-3 text-stone-400" />
                     </div>
                     <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
-                      {item.cue}
+                      {isId ? item.cueId : item.cue}
                     </div>
                   </button>
                 ))}
@@ -467,10 +486,10 @@ export function ScriptAssemblerCard({
                       <Volume2 className="w-3 h-3 text-stone-400 shrink-0" />
                     </div>
                     <div className="text-[10px] font-medium text-stone-500 dark:text-stone-400 mt-0.5">
-                      {rule.title}
+                      {isId ? rule.titleId : rule.title}
                     </div>
                     <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
-                      {rule.cue}
+                      {isId ? rule.cueId : rule.cue}
                     </div>
                   </button>
                 ))}
@@ -495,15 +514,17 @@ export function ScriptAssemblerCard({
               </div>
               <div className="space-y-1">
                 <div className="text-xs text-stone-500 dark:text-stone-400">
-                  {pyInitial ? `${pyInitial} + ` : '(no initial) + '}
-                  {pyFinal} + Tone {pyTone} ={' '}
+                  {pyInitial ? `${pyInitial} + ` : isId ? '(tanpa awalan) + ' : '(no initial) + '}
+                  {pyFinal} + {isId ? `Nada ${pyTone}` : `Tone ${pyTone}`} ={' '}
                   <strong className="text-stone-900 dark:text-stone-100">
                     {pinyinResult.syllable}
                   </strong>
                 </div>
                 <p className="text-xs text-stone-600 dark:text-stone-400">
-                  {TONE_DESC[pyTone]} · Rule: tone mark sits on <strong>a</strong> first, then{' '}
-                  <strong>o / e</strong>, then <strong>i / u</strong>.
+                  {TONE_DESC[pyTone][guideLanguage]} ·{' '}
+                  {isId
+                    ? 'Aturan: tanda nada ditaruh di huruf a dulu, lalu o / e, lalu i / u.'
+                    : 'Rule: tone mark sits on a first, then o / e, then i / u.'}
                 </p>
               </div>
             </div>
@@ -652,7 +673,9 @@ export function ScriptAssemblerCard({
                       <Volume2 className="w-3 h-3 text-stone-400" />
                     </div>
                     <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">
-                      {item.cue} · &ldquo;{item.meaning}&rdquo;
+                      {isId
+                        ? `${item.cueId} · "${item.meaningId}"`
+                        : `${item.cue} · "${item.meaning}"`}
                     </div>
                   </button>
                 ))}
@@ -691,7 +714,7 @@ export function ScriptAssemblerCard({
                       <Volume2 className="w-3 h-3 text-stone-400 shrink-0" />
                     </div>
                     <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 leading-snug">
-                      {item.cue}
+                      {isId ? item.cueId : item.cue}
                     </div>
                   </button>
                 ))}
