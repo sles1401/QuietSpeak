@@ -90,6 +90,14 @@ export function speakText(
       voices.find((v) => v.lang.toLowerCase() === bcp47.toLowerCase()) ??
       voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
 
+    if (voices.length > 0 && !matchingVoice) {
+      onError?.(
+        `No ${LANGUAGE_META[language].name} (${bcp47}) voice is installed in this browser. On Windows, try Microsoft Edge (built-in online voices) or add the ${LANGUAGE_META[language].name} voice in OS Speech Settings.`
+      );
+      onEnd?.();
+      return;
+    }
+
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = bcp47;
     utterance.rate = Math.min(1.2, Math.max(0.6, rate));

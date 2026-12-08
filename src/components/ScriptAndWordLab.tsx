@@ -363,7 +363,7 @@ export function ScriptAndWordLab({
                           onClick={() => {
                             setAudioNotice(null);
                             speakText({
-                              text: item.text,
+                              text: item.speechText ?? item.text,
                               language,
                               rate: speechRate,
                               onError: (reason) => setAudioNotice(reason),

@@ -69,6 +69,7 @@ export interface ScriptWordItem {
   language: LanguageCode;
   kind: ScriptWordKind;
   text: string; // Hanzi, Hangul jamo/syllable/word, or English word/chunk
+  speechText?: string; // Optional TTS-friendly text (e.g., Hangul jamo name + syllable)
   romanization?: string; // Pinyin, Korean romanization, or English stress/IPA cue
   meaning: string;
   example?: string;
