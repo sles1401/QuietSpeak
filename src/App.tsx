@@ -5,8 +5,10 @@ import { LanguageContextBar } from './components/LanguageContextBar';
 import { PostSpeakingLogModal } from './components/PostSpeakingLogModal';
 import { ProgressAndHistoryView } from './components/ProgressAndHistoryView';
 import { PromptWorkspace } from './components/PromptWorkspace';
+import { ScriptAndWordLab } from './components/ScriptAndWordLab';
 import { SpeakingTimerPanel } from './components/SpeakingTimerPanel';
 import { BUILTIN_PROMPTS } from './data/prompts';
+import { BUILTIN_SCRIPT_WORDS } from './data/scriptWords';
 import type {
   AppSettings,
   FrictionTag,
@@ -14,14 +16,19 @@ import type {
   PromptCategory,
   PromptItem,
   QuietSpeakBackup,
+  ScriptWordItem,
   SpeakingEntry,
 } from './types';
 import {
   loadCustomPrompts,
+  loadCustomWords,
   loadEntries,
+  loadFamiliarWordIds,
   loadSettings,
   saveCustomPrompts,
+  saveCustomWords,
   saveEntries,
+  saveFamiliarWordIds,
   saveSettings,
 } from './utils/storage';
 
@@ -31,8 +38,14 @@ export function App() {
   const [customPrompts, setCustomPrompts] = useState<PromptItem[]>(() =>
     loadCustomPrompts()
   );
+  const [customWords, setCustomWords] = useState<ScriptWordItem[]>(() =>
+    loadCustomWords()
+  );
+  const [familiarWordIds, setFamiliarWordIds] = useState<string[]>(() =>
+    loadFamiliarWordIds()
+  );
 
-  const [activeTab, setActiveTab] = useState<'practice' | 'history'>('practice');
+  const [activeTab, setActiveTab] = useState<'practice' | 'lab' | 'history'>('practice');
   const [categoryFilter, setCategoryFilter] = useState<PromptCategory | 'all'>('all');
   const [isBackupOpen, setIsBackupOpen] = useState(false);
 
@@ -58,6 +71,19 @@ export function App() {
   useEffect(() => {
     saveCustomPrompts(customPrompts);
   }, [customPrompts]);
+
+  useEffect(() => {
+    saveCustomWords(customWords);
+  }, [customWords]);
+
+  useEffect(() => {
+    saveFamiliarWordIds(familiarWordIds);
+  }, [familiarWordIds]);
+
+  const allScriptWords = useMemo(
+    () => [...customWords, ...BUILTIN_SCRIPT_WORDS],
+    [customWords]
+  );
 
   const availablePrompts = useMemo(() => {
     const combined = [...customPrompts, ...BUILTIN_PROMPTS].filter(
@@ -138,6 +164,55 @@ export function App() {
     setSettings(backup.settings);
     setEntries(backup.entries);
     setCustomPrompts(backup.customPrompts);
+    if (backup.customWords) setCustomWords(backup.customWords);
+    if (backup.familiarWordIds) setFamiliarWordIds(backup.familiarWordIds);
+  };
+
+  const handleToggleFamiliarWord = (id: string) => {
+    setFamiliarWordIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handlePracticeScriptWord = (item: ScriptWordItem) => {
+    const promptId = `word-practice-${item.id}`;
+    const existing = customPrompts.find((p) => p.id === promptId);
+    if (!existing) {
+      const targetText = item.example ?? item.text;
+      const newPrompt: PromptItem = {
+        id: promptId,
+        language: item.language,
+        category: 'quick-starter',
+        title: `Word: ${item.text}`,
+        promptText: targetText,
+        romanization: item.exampleRomanization ?? item.romanization,
+        translation: item.exampleMeaning ?? item.meaning,
+        scriptNote: item.note,
+        fragments: [
+          {
+            stepLabel: 'Focus Item',
+            text: item.text,
+            romanization: item.romanization,
+            translation: item.meaning,
+          },
+          {
+            stepLabel: 'Say in Context',
+            text: targetText,
+            romanization: item.exampleRomanization ?? item.romanization,
+            translation: item.exampleMeaning ?? item.meaning,
+          },
+          {
+            stepLabel: 'Your Turn',
+            text: 'Add one short thought using this word.',
+          },
+        ],
+        isCustom: true,
+      };
+      setCustomPrompts((prev) => [newPrompt, ...prev]);
+    }
+    setCategoryFilter('all');
+    setSelectedPromptId(promptId);
+    setActiveTab('practice');
   };
 
   return (
@@ -159,7 +234,7 @@ export function App() {
       />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {activeTab === 'practice' ? (
+        {activeTab === 'practice' && (
           <>
             <LanguageContextBar
               activeLanguage={settings.activeLanguage}
@@ -217,7 +292,40 @@ export function App() {
               onSessionComplete={handleSessionComplete}
             />
           </>
-        ) : (
+        )}
+
+        {activeTab === 'lab' && (
+          <>
+            <LanguageContextBar
+              activeLanguage={settings.activeLanguage}
+              onSelectLanguage={handleSelectLanguage}
+              visibility={settings.scriptVisibility}
+              onUpdateVisibility={(next) =>
+                setSettings((prev) => ({
+                  ...prev,
+                  scriptVisibility: { ...prev.scriptVisibility, ...next },
+                }))
+              }
+            />
+            <ScriptAndWordLab
+              language={settings.activeLanguage}
+              items={allScriptWords}
+              familiarIds={familiarWordIds}
+              onToggleFamiliar={handleToggleFamiliarWord}
+              onAddCustomWord={(item) =>
+                setCustomWords((prev) => [item, ...prev])
+              }
+              onDeleteCustomWord={(id) =>
+                setCustomWords((prev) => prev.filter((w) => w.id !== id))
+              }
+              onPracticeItem={handlePracticeScriptWord}
+              visibility={settings.scriptVisibility}
+              speechRate={settings.speechRate}
+            />
+          </>
+        )}
+
+        {activeTab === 'history' && (
           <ProgressAndHistoryView
             entries={entries}
             onDeleteEntry={(id) =>
@@ -246,6 +354,8 @@ export function App() {
         settings={settings}
         entries={entries}
         customPrompts={customPrompts}
+        customWords={customWords}
+        familiarWordIds={familiarWordIds}
         onRestoreBackup={handleRestoreBackup}
       />
     </div>

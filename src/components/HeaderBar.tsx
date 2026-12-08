@@ -1,8 +1,8 @@
-import { BatteryLow, Database, History, Mic, Moon, Sun } from 'lucide-react';
+import { BatteryLow, BookOpen, Database, History, Mic, Moon, Sun } from 'lucide-react';
 
 interface HeaderBarProps {
-  activeTab: 'practice' | 'history';
-  onTabChange: (tab: 'practice' | 'history') => void;
+  activeTab: 'practice' | 'lab' | 'history';
+  onTabChange: (tab: 'practice' | 'lab' | 'history') => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   lowEnergyMode: boolean;
@@ -54,6 +54,19 @@ export function HeaderBar({
             >
               <Mic className="w-3.5 h-3.5" />
               Practice
+            </button>
+            <button
+              type="button"
+              onClick={() => onTabChange('lab')}
+              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                activeTab === 'lab'
+                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Script &amp; Words</span>
+              <span className="sm:hidden">Words</span>
             </button>
             <button
               type="button"

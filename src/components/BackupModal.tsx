@@ -1,6 +1,12 @@
 import { Download, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { AppSettings, PromptItem, QuietSpeakBackup, SpeakingEntry } from '../types';
+import type {
+  AppSettings,
+  PromptItem,
+  QuietSpeakBackup,
+  ScriptWordItem,
+  SpeakingEntry,
+} from '../types';
 import { createBackupPayload, parseBackupPayload } from '../utils/storage';
 
 interface BackupModalProps {
@@ -9,6 +15,8 @@ interface BackupModalProps {
   settings: AppSettings;
   entries: SpeakingEntry[];
   customPrompts: PromptItem[];
+  customWords: ScriptWordItem[];
+  familiarWordIds: string[];
   onRestoreBackup: (backup: QuietSpeakBackup) => void;
 }
 
@@ -18,6 +26,8 @@ export function BackupModal({
   settings,
   entries,
   customPrompts,
+  customWords,
+  familiarWordIds,
   onRestoreBackup,
 }: BackupModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -27,7 +37,13 @@ export function BackupModal({
   if (!isOpen) return null;
 
   const handleExport = () => {
-    const payload = createBackupPayload(settings, entries, customPrompts);
+    const payload = createBackupPayload(
+      settings,
+      entries,
+      customPrompts,
+      customWords,
+      familiarWordIds
+    );
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json',
     });

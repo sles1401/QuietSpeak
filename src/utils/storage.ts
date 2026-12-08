@@ -2,6 +2,7 @@ import type {
   AppSettings,
   PromptItem,
   QuietSpeakBackup,
+  ScriptWordItem,
   SpeakingEntry,
 } from '../types';
 
@@ -9,6 +10,8 @@ const STORAGE_KEYS = {
   SETTINGS: 'quietspeak.settings.v1',
   ENTRIES: 'quietspeak.entries.v1',
   CUSTOM_PROMPTS: 'quietspeak.customPrompts.v1',
+  CUSTOM_WORDS: 'quietspeak.customWords.v1',
+  FAMILIAR_WORDS: 'quietspeak.familiarWords.v1',
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -90,10 +93,50 @@ export function saveCustomPrompts(prompts: PromptItem[]): void {
   }
 }
 
+export function loadCustomWords(): ScriptWordItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_WORDS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomWords(words: ScriptWordItem[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_WORDS, JSON.stringify(words));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function loadFamiliarWordIds(): string[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.FAMILIAR_WORDS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveFamiliarWordIds(ids: string[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.FAMILIAR_WORDS, JSON.stringify(ids));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 export function createBackupPayload(
   settings: AppSettings,
   entries: SpeakingEntry[],
-  customPrompts: PromptItem[]
+  customPrompts: PromptItem[],
+  customWords: ScriptWordItem[] = [],
+  familiarWordIds: string[] = []
 ): QuietSpeakBackup {
   return {
     version: 1,
@@ -101,6 +144,8 @@ export function createBackupPayload(
     settings,
     entries,
     customPrompts,
+    customWords,
+    familiarWordIds,
   };
 }
 
@@ -111,6 +156,8 @@ export function parseBackupPayload(jsonText: string): QuietSpeakBackup {
   }
   const entries = Array.isArray(parsed.entries) ? parsed.entries : [];
   const customPrompts = Array.isArray(parsed.customPrompts) ? parsed.customPrompts : [];
+  const customWords = Array.isArray(parsed.customWords) ? parsed.customWords : [];
+  const familiarWordIds = Array.isArray(parsed.familiarWordIds) ? parsed.familiarWordIds : [];
   const settings: AppSettings = {
     ...DEFAULT_SETTINGS,
     ...(parsed.settings ?? {}),
@@ -126,5 +173,7 @@ export function parseBackupPayload(jsonText: string): QuietSpeakBackup {
     settings,
     entries,
     customPrompts,
+    customWords,
+    familiarWordIds,
   };
 }

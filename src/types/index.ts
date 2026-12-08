@@ -62,12 +62,30 @@ export interface AppSettings {
   speechRate: number; // 0.7 to 1.1 for gentle TTS playback
 }
 
+export type ScriptWordKind = 'character' | 'word';
+
+export interface ScriptWordItem {
+  id: string;
+  language: LanguageCode;
+  kind: ScriptWordKind;
+  text: string; // Hanzi, Hangul jamo/syllable/word, or English word/chunk
+  romanization?: string; // Pinyin, Korean romanization, or English stress/IPA cue
+  meaning: string;
+  example?: string;
+  exampleRomanization?: string;
+  exampleMeaning?: string;
+  note?: string; // Tone contour, Hangul batchim/shape tip, or usage cue
+  isCustom?: boolean;
+}
+
 export interface QuietSpeakBackup {
   version: 1;
   exportedAt: string;
   settings: AppSettings;
   entries: SpeakingEntry[];
   customPrompts: PromptItem[];
+  customWords?: ScriptWordItem[];
+  familiarWordIds?: string[];
 }
 
 export const LANGUAGE_META: Record<
